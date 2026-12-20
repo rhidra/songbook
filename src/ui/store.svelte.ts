@@ -16,9 +16,20 @@ export interface Settings {
   fontSize: number;
   setupDone: boolean;
   recentChords: string[];
+  /** how barred lyric lines are drawn: chords over lyrics, or beat by beat */
+  view: 'lyrics' | 'beats';
 }
 
-const DEFAULTS: Settings = { token: '', repo: '', proxyUrl: '', theme: 'auto', fontSize: 18, setupDone: false, recentChords: [] };
+const DEFAULTS: Settings = {
+  token: '',
+  repo: '',
+  proxyUrl: '',
+  theme: 'auto',
+  fontSize: 18,
+  setupDone: false,
+  recentChords: [],
+  view: 'beats',
+};
 
 export interface IndexItem {
   path: string;

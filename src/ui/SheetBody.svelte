@@ -1,5 +1,16 @@
 <script lang="ts">
-  import { toSong, distinctChords, layoutBeats, beatsPerBar, lastChordOf, type BeatLine as BeatLineT } from '../core/chordpro';
+  import {
+    toSong,
+    distinctChords,
+    layoutBeats,
+    beatsPerBar,
+    lastChordOf,
+    hasBars,
+    barsToPlain,
+    parseLyricLine,
+    type Segment,
+    type BeatLine as BeatLineT,
+  } from '../core/chordpro';
   import { displayChord } from '../core/music/chord';
   import { parseKey, guessKey, parseChord, type Key } from '../core/music/chord';
   import { allChords } from '../core/chordpro';
@@ -16,6 +27,7 @@
     onpick,
     onstrum,
     showStrum = true,
+    view = 'beats',
   }: {
     text: string;
     transpose?: number;
@@ -25,6 +37,7 @@
     onpick?: (line: number, pos: number, current: string | null) => void;
     onstrum?: (startLine: number | 'song') => void;
     showStrum?: boolean;
+    view?: 'lyrics' | 'beats';
   } = $props();
 
   const song = $derived(toSong(text));
@@ -71,6 +84,9 @@
       .filter(Boolean)
       .map((b) => b.split(/\s+/));
   }
+  /** lyrics view: barred lines read as ordinary chords over lyrics (edit mode keeps the raw line) */
+  const segs = (it: { segments: Segment[]; raw: string }) =>
+    !editing && hasBars(it.raw) ? parseLyricLine(barsToPlain(it.raw)) : it.segments;
   export function chordsInOrder() {
     return distinctChords(song);
   }
@@ -83,7 +99,7 @@
       {#if b.kind === 'loose'}
         {#each b.items as it}
           {#if it.type === 'comment'}<div class="comment">{it.text}</div>
-          {:else if it.type === 'lyric' && !editing && beats.lines.has(it.line)}
+          {:else if it.type === 'lyric' && view === 'beats' && !editing && beats.lines.has(it.line)}
             <BeatLine
               line={beats.lines.get(it.line)!}
               {show}
@@ -92,7 +108,7 @@
             />
           {:else if it.type === 'lyric'}
             <SongLine
-              segments={it.segments}
+              segments={segs(it)}
               {show}
               {editing}
               onchord={(c, el) => onchord?.(show(c), c, el)}
@@ -132,7 +148,7 @@
           </div>
         {:else}
           {#each b.items as it}
-            {#if it.type === 'lyric' && !editing && beats.lines.has(it.line)}
+            {#if it.type === 'lyric' && view === 'beats' && !editing && beats.lines.has(it.line)}
               <BeatLine
                 line={beats.lines.get(it.line)!}
                 {show}
@@ -141,7 +157,7 @@
               />
             {:else if it.type === 'lyric'}
               <SongLine
-                segments={it.segments}
+                segments={segs(it)}
                 {show}
                 {editing}
                 onchord={(c, el) => onchord?.(show(c), c, el)}

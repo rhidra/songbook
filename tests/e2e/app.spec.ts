@@ -43,6 +43,16 @@ test('beat view: bars, pickups and beat numbers under the lyrics', async ({ page
   await expect(first.getByRole('group', { name: 'Bar: 1 G ma-, 2 hold, 3 zing' })).toBeVisible();
   // a bar with no chord written shows the chord still sounding
   await expect(page.locator('.bl .carry').first()).toHaveText('D');
+  // switch to the lyrics view: plain chords over lyrics, and the choice sticks across reload
+  await page.getByRole('tab', { name: 'Lyrics' }).click();
+  await expect(page.locator('.bl')).toHaveCount(0);
+  await expect(page.locator('.line').first()).toContainText('mazing');
+  await expect(page.locator('.line').first()).not.toContainText('|');
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Lyrics' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Beats' }).click();
+  await expect(page.locator('.bl').first()).toBeVisible();
   // chord editing still works on the raw line
   await page.getByRole('button', { name: 'Edit chords' }).click();
   await expect(page.locator('.bl')).toHaveCount(0);
