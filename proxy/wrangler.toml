@@ -1,0 +1,9 @@
+name = "songbook-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Comma-separated list of allowed browser origins (your GitHub Pages origin).
+ALLOWED_ORIGINS = "https://YOUR-USER.github.io,http://localhost:5173,http://localhost:4173"
+
+# Secret (never committed):  npx wrangler secret put GETSONGBPM_KEY

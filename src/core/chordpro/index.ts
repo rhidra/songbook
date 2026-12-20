@@ -443,3 +443,64 @@ export function songFileName(artist: string, title: string): string {
 export function parseStrum(s: string | undefined): string[] {
   return s ? s.replace(/\s+/g, '').split('') : [];
 }
+
+// --- chord editing helpers ------------------------------------------------------
+
+export interface ChordMark { pos: number; chord: string }
+
+/** Plain lyric text of a line plus the chords as character offsets. */
+export function lineChords(segs: Segment[]): { text: string; marks: ChordMark[] } {
+  let text = '';
+  const marks: ChordMark[] = [];
+  for (const s of segs) {
+    if (s.chord !== null) marks.push({ pos: text.length, chord: s.chord });
+    text += s.text;
+  }
+  return { text, marks };
+}
+
+export function buildSegments(text: string, marks: ChordMark[]): Segment[] {
+  const sorted = [...marks].sort((a, b) => a.pos - b.pos);
+  const segs: Segment[] = [];
+  let at = 0;
+  let pending: string | null = null;
+  for (const m of sorted) {
+    const pos = Math.max(at, Math.min(text.length, m.pos));
+    if (pos > at || pending !== null) segs.push({ chord: pending, text: text.slice(at, pos) });
+    pending = pending !== null && pos === at && segs.at(-1)?.text === '' ? pending : m.chord;
+    at = pos;
+  }
+  if (pending !== null || at < text.length || !segs.length) segs.push({ chord: pending, text: text.slice(at) });
+  return segs;
+}
+
+/** Attach, change (chord string) or remove (null) the chord at an offset of a lyric line. */
+export function editChordAt(text: string, lineIndex: number, pos: number, chord: string | null): string {
+  const doc = parse(text);
+  const line = doc.lines[lineIndex];
+  if (!line) return text;
+  const { text: plain, marks } = lineChords(parseLyricLine(line.raw));
+  const rest = marks.filter((m) => m.pos !== pos);
+  if (chord) rest.push({ pos, chord });
+  line.raw = formatLyricLine(buildSegments(plain, rest));
+  return serialize(doc);
+}
+
+/** Set/clear the `{x_strum:}` override of the block that starts at `startLine`. */
+export function setSectionStrum(text: string, startLine: number, strum: string | null): string {
+  const doc = parse(text);
+  const next = doc.lines[startLine + 1];
+  const eol = firstEol(doc);
+  if (next?.kind === 'directive' && next.name === 'x_strum') {
+    if (strum) next.raw = `{x_strum: ${strum}}`;
+    else doc.lines.splice(startLine + 1, 1);
+  } else if (strum && doc.lines[startLine]) {
+    doc.lines.splice(startLine + 1, 0, { raw: `{x_strum: ${strum}}`, eol, kind: 'directive' });
+  }
+  return serialize(doc);
+}
+
+/** Remember most recently used chords (most recent first). */
+export function recentChords(existing: string[], used: string, max = 12): string[] {
+  return [used, ...existing.filter((c) => c !== used)].slice(0, max);
+}

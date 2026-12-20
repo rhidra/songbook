@@ -62,12 +62,12 @@ export function familyOf(suffix: string): { family: Family; exact: boolean } {
   return { family: '', exact: false }; // add9, 6/9, aug, etc.
 }
 
-function window(frets: number[]): { frets: number[]; baseFret: number } {
+function window(frets: number[]): { baseFret: number } {
   const played = frets.filter((f) => f > 0);
   const max = played.length ? Math.max(...played) : 0;
   const min = played.length ? Math.min(...played) : 1;
   const baseFret = max <= 5 ? 1 : min;
-  return { frets, baseFret };
+  return { baseFret };
 }
 
 function barreOf(frets: number[]): Voicing['barre'] | undefined {

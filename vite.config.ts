@@ -2,11 +2,13 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { alphaTab } from '@coderline/alphatab-vite';
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? './',
   plugins: [
     svelte(),
+    alphaTab({ assetOutputDir: false }),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -25,7 +27,13 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], navigateFallback: 'index.html' },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globIgnores: ['**/alphatab/**'],
+        navigateFallback: 'index.html',
+        maximumFileSizeToCacheInBytes: 3_000_000,
+        runtimeCaching: [{ urlPattern: /\/alphatab\//, handler: 'CacheFirst', options: { cacheName: 'alphatab', expiration: { maxEntries: 20 } } }],
+      },
     }),
   ],
   test: {
