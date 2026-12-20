@@ -7,6 +7,8 @@
  * whitespace) survives untouched.
  */
 
+export * from './beats';
+
 export type BlockKind = 'verse' | 'chorus' | 'bridge' | 'tab' | 'grid' | 'notes' | 'part';
 
 export interface Line {
@@ -183,7 +185,7 @@ export type Status = 'wishlist' | 'learning' | 'can-play' | 'polished';
 export const STATUSES: Status[] = ['wishlist', 'learning', 'can-play', 'polished'];
 
 export type Item =
-  | { type: 'lyric'; line: number; segments: Segment[] }
+  | { type: 'lyric'; line: number; segments: Segment[]; raw: string }
   | { type: 'comment'; line: number; text: string }
   | { type: 'tab'; line: number; text: string }
   | { type: 'grid'; line: number; text: string }
@@ -385,7 +387,7 @@ export function toSong(text: string): Song {
     if (l.kind === 'comment-hash') return;
     if (cur?.kind === 'tab') pushItem({ type: 'tab', line: i, text: l.raw });
     else if (cur?.kind === 'grid') pushItem({ type: 'grid', line: i, text: l.raw });
-    else pushItem({ type: 'lyric', line: i, segments: parseLyricLine(l.raw) });
+    else pushItem({ type: 'lyric', line: i, segments: parseLyricLine(l.raw), raw: l.raw });
   });
 
   function pushItem(item: Item) {

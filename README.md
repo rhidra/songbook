@@ -24,11 +24,31 @@ To use it for real: create a private repo (e.g. `songbook-data`), a fine-grained
 | Library: fuzzy search incl. lyrics, status groups, filters, sort, swipe-down sync, long-press status menu | ✅ |
 | Song view: chord strip, chords over lyrics, grids, tabs, notes, capo suggestions, too high/low | ✅ |
 | Edit chords by tapping words, rhythm editor with per-section override, raw ChordPro editor with live preview | ✅ |
+| Beat view: bar lines in lyric lines (`A- \|[G]ma- _ zing`), beat numbers under each syllable, pickups, held chords; bar lines guessed on import from LRCLIB synced lyrics + tempo | ✅ `src/core/chordpro/beats.ts`, `src/core/import/beatguess.ts` |
 | Play mode: big type, auto-scroll, wake lock, metronome (Web Audio) | ✅ |
 | Score tab: alphaTab notation + tab, track stacking, playback, speed, loop, count-in (lazy, bundled soundfont) | ✅ |
 | Add-a-song flow with LRCLIB, GetSongBPM, Songsterr, Ultimate Guitar via a proxy | ✅ (see "Unverified" below) |
 | Setlists | ✅ `setlists/<name>.txt` |
 | Themes: auto / light / dark / high-contrast stage; font size 14–28 | ✅ |
+
+## Writing rhythm into a song
+
+Lyric lines can carry bar lines, so the sheet shows which syllable falls on which beat:
+
+```
+{time: 3/4}
+A- |[G]ma- _ zing |[G7]grace, _ how |[C]sweet _ the |[G]sound _
+That |[G]saved _ a |[Em]wretch _ like |[D]me _ _ |_ _
+```
+
+- `|` starts a bar. Words before the first `|` are a pickup: they end the bar before.
+- Inside a bar, each space-separated token is one beat (`{time: 3/4}` → 3 tokens).
+- `_` holds the previous syllable for a beat. `~` puts several words on one beat (`was~a`).
+- A trailing `-` splits a word into syllables (`ma- _ zing`).
+- A chord sits on the beat of the token it's attached to. A bar with no chord shows the one still ringing, faded.
+- Leave the end of a line short when the next line has a pickup: the app shortens that bar for you so the count never doubles up.
+
+Lines without `|` show as plain chords over lyrics, exactly as before. Other ChordPro apps show the marks as text.
 
 ## Architecture
 

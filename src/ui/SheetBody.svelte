@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { toSong, distinctChords, gridChords, type Song } from '../core/chordpro';
+  import { toSong, distinctChords, layoutBeats, beatsPerBar, lastChordOf, type BeatLine as BeatLineT } from '../core/chordpro';
   import { displayChord } from '../core/music/chord';
   import { parseKey, guessKey, parseChord, type Key } from '../core/music/chord';
   import { allChords } from '../core/chordpro';
   import SongLine from './SongLine.svelte';
+  import BeatLine from './BeatLine.svelte';
   import StrumRow from './StrumRow.svelte';
 
   let {
@@ -37,6 +38,32 @@
   );
   const show = (c: string) => displayChord(c, { transpose, capo, key });
 
+  // Barred lines are laid out over the whole song so a pickup shortens the bar before it,
+  // across section boundaries too. Comments, tabs and grids break the count.
+  const beats = $derived.by(() => {
+    const seq: { line: number; raw: string | null }[] = [];
+    for (const b of song.blocks)
+      for (const it of b.items) {
+        if (it.type === 'lyric') seq.push({ line: it.line, raw: it.raw });
+        else if (it.type !== 'blank') seq.push({ line: -1, raw: null });
+      }
+    const laid = layoutBeats(
+      seq.map((s) => s.raw),
+      beatsPerBar(song.meta.time),
+    );
+    const lines = new Map<number, BeatLineT>();
+    const carry = new Map<number, string | null>();
+    let cur: string | null = null;
+    seq.forEach((s, i) => {
+      if (s.line < 0) return;
+      carry.set(s.line, cur);
+      const l = laid[i];
+      if (l) lines.set(s.line, l);
+      cur = lastChordOf(s.raw!) ?? cur;
+    });
+    return { lines, carry };
+  });
+
   function bars(line: string): string[][] {
     return line
       .split('|')
@@ -56,6 +83,13 @@
       {#if b.kind === 'loose'}
         {#each b.items as it}
           {#if it.type === 'comment'}<div class="comment">{it.text}</div>
+          {:else if it.type === 'lyric' && !editing && beats.lines.has(it.line)}
+            <BeatLine
+              line={beats.lines.get(it.line)!}
+              {show}
+              carry={beats.carry.get(it.line)}
+              onchord={(c, el) => onchord?.(show(c), c, el)}
+            />
           {:else if it.type === 'lyric'}
             <SongLine
               segments={it.segments}
@@ -98,7 +132,14 @@
           </div>
         {:else}
           {#each b.items as it}
-            {#if it.type === 'lyric'}
+            {#if it.type === 'lyric' && !editing && beats.lines.has(it.line)}
+              <BeatLine
+                line={beats.lines.get(it.line)!}
+                {show}
+                carry={beats.carry.get(it.line)}
+                onchord={(c, el) => onchord?.(show(c), c, el)}
+              />
+            {:else if it.type === 'lyric'}
               <SongLine
                 segments={it.segments}
                 {show}

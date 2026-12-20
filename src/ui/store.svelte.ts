@@ -3,8 +3,8 @@ import { SyncEngine, type SyncStatus } from '../data/github/sync';
 import { GitHubClient, parseRepoSlug } from '../data/github/client';
 import { toSong, setMeta, setDirective, songFileName, type Song, type Status } from '../core/chordpro';
 import { parseKey, transposeKey, formatKey, spellingForKey, guessKey, parseChord } from '../core/music/chord';
-import { allChords } from '../core/chordpro';
-import { SAMPLES } from '../data/samples';
+import { allChords, hasBars, beatLineText } from '../core/chordpro';
+import { SAMPLES, LEGACY_BODY_HASHES, splitSongBody, hashText } from '../data/samples';
 
 export type Theme = 'auto' | 'light' | 'dark' | 'stage';
 
@@ -185,7 +185,9 @@ export function indexItem(path: string, text: string, hasAttachment = false): In
   const sounding = key ? transposeKey(key, m.transpose) : null;
   const lyrics = song.blocks
     .flatMap((b) =>
-      b.items.filter((i) => i.type === 'lyric').map((i) => (i.type === 'lyric' ? i.segments.map((s) => s.text).join('') : '')),
+      b.items
+        .filter((i) => i.type === 'lyric')
+        .map((i) => (i.type === 'lyric' ? (hasBars(i.raw) ? beatLineText(i.raw) : i.segments.map((s) => s.text).join('')) : '')),
     )
     .join(' ');
   return {
@@ -262,12 +264,25 @@ export async function setStatus(path: string, status: Status) {
 }
 
 export async function loadSamples() {
+  let upgraded = 0;
   for (const s of SAMPLES) {
     const path = 'songs/' + s.file;
-    if (!(await engine.read(path)))
-      await engine.write([{ path, content: s.text }], `Add: ${toSong(s.text).meta.artist} - ${toSong(s.text).meta.title}`);
+    const meta = toSong(s.text).meta;
+    const existing = await engine.read(path);
+    if (!existing) {
+      await engine.write([{ path, content: s.text }], `Add: ${meta.artist} - ${meta.title}`);
+      continue;
+    }
+    // an untouched copy of an older demo: swap in the new body, keep the user's header
+    if (existing.text === undefined) continue;
+    const { head, body } = splitSongBody(existing.text);
+    if (LEGACY_BODY_HASHES[s.file] === hashText(body)) {
+      await engine.write([{ path, content: head + splitSongBody(s.text).body }], `Update: ${meta.artist} - ${meta.title} (bar lines)`);
+      upgraded++;
+    }
   }
   await refreshLibrary();
+  if (upgraded) toast(`Updated ${upgraded} demo song${upgraded > 1 ? 's' : ''} with bar lines`);
 }
 
 export function uniquePath(artist: string, title: string): string {
