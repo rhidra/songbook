@@ -1,0 +1,38 @@
+{title: Amazing Grace}
+{artist: Traditional}
+{key: G}
+{capo: 0}
+{tempo: 72}
+{time: 3/4}
+{meta: tuning E A D G B E}
+{meta: transpose 0}
+{meta: status learning}
+{meta: strum D.DU.UDU}
+{meta: strum_grid 8}
+{meta: added 2026-12-20}
+{x_custom_thing: keep me}
+# a hand-written comment   
+
+{comment: Intro x2}
+{start_of_grid}
+| G . . | C . . | G . . | D . . |
+{end_of_grid}
+
+{start_of_verse: Verse 1}
+{x_strum: D.DU.UDU}
+[G]Amazing [G7]grace, how [C]sweet the [G]sound
+That [G]saved a [Em]wretch like [D]me
+{end_of_verse}
+
+{start_of_chorus}
+[C]Chorus [G]line  with   odd   spacing
+{end_of_chorus}
+
+{start_of_tab: Riff}
+e|-----0-----|
+B|---1---1---|
+{end_of_tab}
+
+{x_notes}
+Keep the strumming hand moving.
+{x_end_notes}
