@@ -27,19 +27,40 @@ export interface Doc {
 const DIRECTIVE_RE = /^\s*\{\s*([A-Za-z_][\w-]*)\s*(?:[:\s]\s*([\s\S]*?))?\s*\}\s*$/;
 
 const ALIASES: Record<string, string> = {
-  t: 'title', st: 'subtitle', su: 'subtitle', c: 'comment', ci: 'comment_italic', cb: 'comment_box',
-  sov: 'start_of_verse', eov: 'end_of_verse', soc: 'start_of_chorus', eoc: 'end_of_chorus',
-  sob: 'start_of_bridge', eob: 'end_of_bridge', sot: 'start_of_tab', eot: 'end_of_tab',
-  sog: 'start_of_grid', eog: 'end_of_grid', define: 'define',
+  t: 'title',
+  st: 'subtitle',
+  su: 'subtitle',
+  c: 'comment',
+  ci: 'comment_italic',
+  cb: 'comment_box',
+  sov: 'start_of_verse',
+  eov: 'end_of_verse',
+  soc: 'start_of_chorus',
+  eoc: 'end_of_chorus',
+  sob: 'start_of_bridge',
+  eob: 'end_of_bridge',
+  sot: 'start_of_tab',
+  eot: 'end_of_tab',
+  sog: 'start_of_grid',
+  eog: 'end_of_grid',
+  define: 'define',
 };
 
 const START_KIND: Record<string, BlockKind> = {
-  start_of_verse: 'verse', start_of_chorus: 'chorus', start_of_bridge: 'bridge', start_of_tab: 'tab',
-  start_of_grid: 'grid', x_notes: 'notes',
+  start_of_verse: 'verse',
+  start_of_chorus: 'chorus',
+  start_of_bridge: 'bridge',
+  start_of_tab: 'tab',
+  start_of_grid: 'grid',
+  x_notes: 'notes',
 };
 const END_FOR: Record<string, string> = {
-  start_of_verse: 'end_of_verse', start_of_chorus: 'end_of_chorus', start_of_bridge: 'end_of_bridge',
-  start_of_tab: 'end_of_tab', start_of_grid: 'end_of_grid', x_notes: 'x_end_notes',
+  start_of_verse: 'end_of_verse',
+  start_of_chorus: 'end_of_chorus',
+  start_of_bridge: 'end_of_bridge',
+  start_of_tab: 'end_of_tab',
+  start_of_grid: 'end_of_grid',
+  x_notes: 'x_end_notes',
 };
 
 export function splitLines(text: string): { raw: string; eol: string }[] {
@@ -81,7 +102,7 @@ export function parse(text: string): Doc {
         open = name;
         blockId++;
         line.block = blockId;
-      } else if (open && (name === END_FOR[open])) {
+      } else if (open && name === END_FOR[open]) {
         line.block = blockId;
         open = null;
       } else if (open) {
@@ -187,36 +208,83 @@ export interface Song {
 
 export function metaFrom(doc: Doc): SongMeta {
   const m: SongMeta = {
-    title: '', artist: '', capo: 0, transpose: 0, status: 'learning', strumGrid: 8, meta: {}, defines: {},
+    title: '',
+    artist: '',
+    capo: 0,
+    transpose: 0,
+    status: 'learning',
+    strumGrid: 8,
+    meta: {},
+    defines: {},
   };
   for (const l of doc.lines) {
     if (l.kind !== 'directive') continue;
     const v = l.value ?? '';
     switch (l.name) {
-      case 'title': m.title ||= v; break;
-      case 'subtitle': m.subtitle ||= v; break;
-      case 'artist': m.artist ||= v; break;
-      case 'key': m.key ||= v; break;
-      case 'capo': m.capo = clampInt(parseInt(v, 10), 0, 12) ?? 0; break;
-      case 'tempo': { const n = parseInt(v, 10); if (n > 0) m.tempo = n; break; }
-      case 'time': m.time ||= v; break;
-      case 'define': { const k = v.split(/\s+/)[0]; if (k) m.defines[k] = v; break; }
+      case 'title':
+        m.title ||= v;
+        break;
+      case 'subtitle':
+        m.subtitle ||= v;
+        break;
+      case 'artist':
+        m.artist ||= v;
+        break;
+      case 'key':
+        m.key ||= v;
+        break;
+      case 'capo':
+        m.capo = clampInt(parseInt(v, 10), 0, 12) ?? 0;
+        break;
+      case 'tempo': {
+        const n = parseInt(v, 10);
+        if (n > 0) m.tempo = n;
+        break;
+      }
+      case 'time':
+        m.time ||= v;
+        break;
+      case 'define': {
+        const k = v.split(/\s+/)[0];
+        if (k) m.defines[k] = v;
+        break;
+      }
       case 'meta': {
         const mm = /^(\S+)\s*([\s\S]*)$/.exec(v);
         if (!mm) break;
         const [, k, val] = mm;
         m.meta[k] = val;
         switch (k) {
-          case 'tuning': m.tuning = val; break;
-          case 'transpose': m.transpose = clampInt(parseInt(val, 10), -11, 11) ?? 0; break;
-          case 'status': if ((STATUSES as string[]).includes(val)) m.status = val as Status; break;
-          case 'strum': m.strum = val; break;
-          case 'strum_grid': m.strumGrid = val === '16' ? 16 : 8; break;
-          case 'songsterr_url': m.songsterrUrl = val; break;
-          case 'lrclib_id': m.lrclibId = val; break;
-          case 'gp_file': m.gpFile = val; break;
-          case 'added': m.added = val; break;
-          case 'last_practiced': m.lastPracticed = val; break;
+          case 'tuning':
+            m.tuning = val;
+            break;
+          case 'transpose':
+            m.transpose = clampInt(parseInt(val, 10), -11, 11) ?? 0;
+            break;
+          case 'status':
+            if ((STATUSES as string[]).includes(val)) m.status = val as Status;
+            break;
+          case 'strum':
+            m.strum = val;
+            break;
+          case 'strum_grid':
+            m.strumGrid = val === '16' ? 16 : 8;
+            break;
+          case 'songsterr_url':
+            m.songsterrUrl = val;
+            break;
+          case 'lrclib_id':
+            m.lrclibId = val;
+            break;
+          case 'gp_file':
+            m.gpFile = val;
+            break;
+          case 'added':
+            m.added = val;
+            break;
+          case 'last_practiced':
+            m.lastPracticed = val;
+            break;
         }
         break;
       }
@@ -239,39 +307,81 @@ export function toSong(text: string): Song {
   let loose: Block | null = null;
   let inNotes = false;
   let pendingStrum: string | undefined;
-  const HEAD = new Set(['title', 'subtitle', 'artist', 'key', 'capo', 'tempo', 'time', 'meta', 'define', 'album', 'composer', 'lyricist', 'year', 'duration', 'tag', 'sorttitle']);
+  const HEAD = new Set([
+    'title',
+    'subtitle',
+    'artist',
+    'key',
+    'capo',
+    'tempo',
+    'time',
+    'meta',
+    'define',
+    'album',
+    'composer',
+    'lyricist',
+    'year',
+    'duration',
+    'tag',
+    'sorttitle',
+  ]);
 
   doc.lines.forEach((l, i) => {
     if (inNotes) {
-      if (l.kind === 'directive' && l.name === 'x_end_notes') { inNotes = false; cur = null; return; }
+      if (l.kind === 'directive' && l.name === 'x_end_notes') {
+        inNotes = false;
+        cur = null;
+        return;
+      }
       notes.push(l.raw);
       return;
     }
     if (l.kind === 'directive') {
       const name = l.name!;
       if (START_KIND[name] && l.block !== undefined && !cur) {
-        if (name === 'x_notes') { inNotes = true; return; }
+        if (name === 'x_notes') {
+          inNotes = true;
+          return;
+        }
         cur = { kind: START_KIND[name], label: l.value || defaultLabel(START_KIND[name]), startLine: i, items: [], strum: pendingStrum };
         pendingStrum = undefined;
         blocks.push(cur);
         loose = null;
         return;
       }
-      if (cur && name === END_FOR[`start_of_${cur.kind}`]) { cur = null; return; }
-      if (name === 'x_strum') {
-        if (cur) cur.strum = l.value; else pendingStrum = l.value;
+      if (cur && name === END_FOR[`start_of_${cur.kind}`]) {
+        cur = null;
         return;
       }
-      if (name === 'x_notes') { inNotes = true; return; }
+      if (name === 'x_strum') {
+        if (cur) cur.strum = l.value;
+        else pendingStrum = l.value;
+        return;
+      }
+      if (name === 'x_notes') {
+        inNotes = true;
+        return;
+      }
       if (name === 'comment' || name === 'comment_italic' || name === 'comment_box') {
         pushItem({ type: 'comment', line: i, text: l.value ?? '' });
         return;
       }
       if (HEAD.has(name)) return;
-      if (name.startsWith('start_of_') || name.startsWith('end_of_') || name === 'new_page' || name === 'column_break' || name === 'x_end_notes') return;
+      if (
+        name.startsWith('start_of_') ||
+        name.startsWith('end_of_') ||
+        name === 'new_page' ||
+        name === 'column_break' ||
+        name === 'x_end_notes'
+      )
+        return;
       return; // unknown directive: preserved in the file, not shown
     }
-    if (l.kind === 'blank') { if (cur) pushItem({ type: 'blank', line: i }); else loose = null; return; }
+    if (l.kind === 'blank') {
+      if (cur) pushItem({ type: 'blank', line: i });
+      else loose = null;
+      return;
+    }
     if (l.kind === 'comment-hash') return;
     if (cur?.kind === 'tab') pushItem({ type: 'tab', line: i, text: l.raw });
     else if (cur?.kind === 'grid') pushItem({ type: 'grid', line: i, text: l.raw });
@@ -279,7 +389,10 @@ export function toSong(text: string): Song {
   });
 
   function pushItem(item: Item) {
-    if (cur) { cur.items.push(item); return; }
+    if (cur) {
+      cur.items.push(item);
+      return;
+    }
     if (!loose) {
       loose = { kind: 'loose', label: '', startLine: item.line, items: [], strum: pendingStrum };
       pendingStrum = undefined;
@@ -304,7 +417,10 @@ export function distinctChords(song: Song): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   const add = (c: string | null) => {
-    if (c && !c.startsWith('*') && !seen.has(c)) { seen.add(c); out.push(c); }
+    if (c && !c.startsWith('*') && !seen.has(c)) {
+      seen.add(c);
+      out.push(c);
+    }
   };
   for (const b of song.blocks) {
     for (const it of b.items) {
@@ -341,7 +457,12 @@ export function directiveText(name: string, value: string): string {
 
 /** Set or insert a standard directive such as capo/key/tempo. Empty value removes it. */
 export function setDirective(text: string, name: string, value: string | number | null): string {
-  return editHeader(text, (l) => l.kind === 'directive' && l.name === name, directiveText(name, String(value ?? '')), value === null || value === '');
+  return editHeader(
+    text,
+    (l) => l.kind === 'directive' && l.name === name,
+    directiveText(name, String(value ?? '')),
+    value === null || value === '',
+  );
 }
 
 /** Set or insert `{meta: key value}`. null removes it. */
@@ -446,7 +567,10 @@ export function parseStrum(s: string | undefined): string[] {
 
 // --- chord editing helpers ------------------------------------------------------
 
-export interface ChordMark { pos: number; chord: string }
+export interface ChordMark {
+  pos: number;
+  chord: string;
+}
 
 /** Plain lyric text of a line plus the chords as character offsets. */
 export function lineChords(segs: Segment[]): { text: string; marks: ChordMark[] } {

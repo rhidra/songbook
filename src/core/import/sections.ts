@@ -6,13 +6,24 @@ export interface DraftSection {
   lines: string[];
 }
 
-const norm = (lines: string[]) => lines.map((l) => l.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).join('\n');
+const norm = (lines: string[]) =>
+  lines
+    .map((l) =>
+      l
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim(),
+    )
+    .join('\n');
 
 export function splitLyrics(plain: string): DraftSection[] {
   const blocks: string[][] = [];
   let cur: string[] = [];
   for (const l of plain.replace(/\r\n?/g, '\n').split('\n')) {
-    if (l.trim() === '') { if (cur.length) blocks.push(cur); cur = []; } else cur.push(l.trimEnd());
+    if (l.trim() === '') {
+      if (cur.length) blocks.push(cur);
+      cur = [];
+    } else cur.push(l.trimEnd());
   }
   if (cur.length) blocks.push(cur);
   const counts = new Map<string, number>();
@@ -33,11 +44,7 @@ export function splitLyrics(plain: string): DraftSection[] {
 }
 
 export function sectionsToChordPro(sections: DraftSection[]): string {
-  return (
-    sections
-      .map((s) => [`{start_of_${s.kind}: ${s.label}}`, ...s.lines, `{end_of_${s.kind}}`].join('\n'))
-      .join('\n\n') + '\n'
-  );
+  return sections.map((s) => [`{start_of_${s.kind}: ${s.label}}`, ...s.lines, `{end_of_${s.kind}}`].join('\n')).join('\n\n') + '\n';
 }
 
 export function mergeSections(sections: DraftSection[], index: number): DraftSection[] {

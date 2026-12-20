@@ -32,7 +32,9 @@ export default defineConfig({
         globIgnores: ['**/alphatab/**'],
         navigateFallback: 'index.html',
         maximumFileSizeToCacheInBytes: 3_000_000,
-        runtimeCaching: [{ urlPattern: /\/alphatab\//, handler: 'CacheFirst', options: { cacheName: 'alphatab', expiration: { maxEntries: 20 } } }],
+        runtimeCaching: [
+          { urlPattern: /\/alphatab\//, handler: 'CacheFirst', options: { cacheName: 'alphatab', expiration: { maxEntries: 20 } } },
+        ],
       },
     }),
   ],

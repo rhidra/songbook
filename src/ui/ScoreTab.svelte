@@ -16,7 +16,8 @@
   let error = $state('');
   let loadingSound = $state(0);
   let score: any = null;
-  void path; void bpm;
+  void path;
+  void bpm;
 
   onMount(async () => {
     try {
@@ -35,9 +36,17 @@
       api.playerStateChanged.on((e: any) => (playing = e.state === 1));
       api.error.on((e: any) => (error = String(e?.message ?? e)));
       api.load(new Uint8Array(rec.bytes));
-    } catch (e) { error = (e as Error).message; }
+    } catch (e) {
+      error = (e as Error).message;
+    }
   });
-  onDestroy(() => { try { api?.destroy(); } catch { /* ignore */ } });
+  onDestroy(() => {
+    try {
+      api?.destroy();
+    } catch {
+      /* ignore */
+    }
+  });
 
   function toggleTrack(i: number) {
     selected = selected.includes(i) ? selected.filter((x) => x !== i) : [...selected, i].sort((a, b) => a - b);
@@ -46,10 +55,21 @@
   }
   const toggle = () => api?.playPause();
   const stop = () => api?.stop();
-  function setSpeed(v: number) { speed = Math.max(25, Math.min(150, v)); if (api) api.playbackSpeed = speed / 100; }
-  function toggleLoop() { loop = !loop; if (api) api.isLooping = loop; }
-  function toggleCount() { countIn = !countIn; if (api) api.countInVolume = countIn ? 1 : 0; }
-  function clearRange() { api?.updatePlaybackRange?.(null); }
+  function setSpeed(v: number) {
+    speed = Math.max(25, Math.min(150, v));
+    if (api) api.playbackSpeed = speed / 100;
+  }
+  function toggleLoop() {
+    loop = !loop;
+    if (api) api.isLooping = loop;
+  }
+  function toggleCount() {
+    countIn = !countIn;
+    if (api) api.countInVolume = countIn ? 1 : 0;
+  }
+  function clearRange() {
+    api?.updatePlaybackRange?.(null);
+  }
 </script>
 
 <div class="score">
@@ -65,28 +85,97 @@
       <button class="btn small" onclick={() => setSpeed(speed + 5)} aria-label="Faster">+</button>
     </div>
   </div>
-  <input type="range" min="25" max="150" step="5" value={speed} oninput={(e) => setSpeed(Number(e.currentTarget.value))} aria-label="Playback speed" style="padding:0" />
+  <input
+    type="range"
+    min="25"
+    max="150"
+    step="5"
+    value={speed}
+    oninput={(e) => setSpeed(Number(e.currentTarget.value))}
+    aria-label="Playback speed"
+    style="padding:0"
+  />
   {#if !ready && !error}<div class="muted sm">Loading sound{loadingSound ? ` ${loadingSound}%` : ''}…</div>{/if}
-  <div class="muted sm">Drag across bars on the score to select a range to loop. <button class="lnk" onclick={clearRange}>Clear selection</button></div>
+  <div class="muted sm">
+    Drag across bars on the score to select a range to loop. <button class="lnk" onclick={clearRange}>Clear selection</button>
+  </div>
   {#if tracks.length > 1}
     <div class="tracks" role="group" aria-label="Tracks">
-      {#each tracks as t}<button class="chip pick" class:on={selected.includes(t.index)} onclick={() => toggleTrack(t.index)} aria-pressed={selected.includes(t.index)}>{t.name}</button>{/each}
+      {#each tracks as t}<button
+          class="chip pick"
+          class:on={selected.includes(t.index)}
+          onclick={() => toggleTrack(t.index)}
+          aria-pressed={selected.includes(t.index)}
+        >
+          {t.name}
+        </button>{/each}
     </div>
   {/if}
   <div class="at" bind:this={host}></div>
 </div>
 
 <style>
-  .score { display: flex; flex-direction: column; gap: 10px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .sp { display: flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
-  .sm { font-size: 13px; } .err { color: var(--err); }
-  .lnk { color: var(--accent); text-decoration: underline; }
-  .tracks { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip.pick { min-height: 36px; padding: 0 12px; } .chip.pick.on { background: var(--accent); color: var(--accent-ink); }
-  .at { background: #fff; min-height: 50vh; color: #000; border-radius: 12px; padding: 8px; overflow-x: auto; min-height: 200px; }
-  .at :global(.at-cursor-bar) { background: rgba(255, 200, 0, .25); }
-  .at :global(.at-cursor-beat) { background: rgba(64, 64, 255, .75); width: 3px; }
-  .at :global(.at-selection div) { background: rgba(64, 64, 255, .1); }
-  .at :global(.at-highlight *) { fill: #4040ff; stroke: #4040ff; }
+  .score {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .sp {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .sm {
+    font-size: 13px;
+  }
+  .err {
+    color: var(--err);
+  }
+  .lnk {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .tracks {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip.pick {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+  .chip.pick.on {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .at {
+    background: #fff;
+    min-height: 50vh;
+    color: #000;
+    border-radius: 12px;
+    padding: 8px;
+    overflow-x: auto;
+    min-height: 200px;
+  }
+  .at :global(.at-cursor-bar) {
+    background: rgba(255, 200, 0, 0.25);
+  }
+  .at :global(.at-cursor-beat) {
+    background: rgba(64, 64, 255, 0.75);
+    width: 3px;
+  }
+  .at :global(.at-selection div) {
+    background: rgba(64, 64, 255, 0.1);
+  }
+  .at :global(.at-highlight *) {
+    fill: #4040ff;
+    stroke: #4040ff;
+  }
 </style>

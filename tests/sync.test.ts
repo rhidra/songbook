@@ -79,7 +79,13 @@ describe('writing', () => {
     expect(gh.text(P)).toContain('later');
   });
   it('lands song + attachment as one atomic commit', async () => {
-    await sync.write([{ path: P, content: song() }, { path: 'songs/a--b.gp', content: new Uint8Array([1, 2, 3]) }], 'Add: A - B');
+    await sync.write(
+      [
+        { path: P, content: song() },
+        { path: 'songs/a--b.gp', content: new Uint8Array([1, 2, 3]) },
+      ],
+      'Add: A - B',
+    );
     await sync.sync();
     expect(gh.calls).toContain('commit');
     expect(gh.commits).toHaveLength(1);
@@ -123,7 +129,9 @@ describe('conflicts', () => {
     await gh.seed(P, song());
     await sync.sync();
     await sync.write([{ path: P, content: song().replace('transpose 0', 'transpose 5') }], 'Update: A - B');
-    gh.beforePut = async () => { await gh.seed(P, song().replace('one line', 'one line!')); };
+    gh.beforePut = async () => {
+      await gh.seed(P, song().replace('one line', 'one line!'));
+    };
     await sync.sync();
     expect(gh.text(P)).toContain('transpose 5');
     expect(gh.text(P)).toContain('one line!');
@@ -253,17 +261,32 @@ describe('GitHubClient', () => {
       urls.push(u);
       expect((i.headers as any).Authorization).toBe('Bearer t');
       if (u.endsWith('/repos/o/r')) return Response.json({ default_branch: 'main', private: true, permissions: { push: true } });
-      return Response.json({ tree: [{ path: 'songs/a.cho', sha: 's', type: 'blob' }, { path: 'songs', sha: 'x', type: 'tree' }] });
+      return Response.json({
+        tree: [
+          { path: 'songs/a.cho', sha: 's', type: 'blob' },
+          { path: 'songs', sha: 'x', type: 'tree' },
+        ],
+      });
     });
     expect((await c.getTree()).map((e) => e.path)).toEqual(['songs/a.cho']);
     expect(urls.every((u) => u.startsWith('https://api.github.com/'))).toBe(true);
   });
   it('empty repository yields an empty tree', async () => {
-    const c = mk((u) => (u.endsWith('/repos/o/r') ? Response.json({ default_branch: 'main' }) : Response.json({ message: 'Git Repository is empty.' }, { status: 409 })));
+    const c = mk((u) =>
+      u.endsWith('/repos/o/r')
+        ? Response.json({ default_branch: 'main' })
+        : Response.json({ message: 'Git Repository is empty.' }, { status: 409 }),
+    );
     expect(await c.getTree()).toEqual([]);
   });
   it('maps rate limits and auth errors', async () => {
-    const c = mk(() => new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '2000000000' } }));
+    const c = mk(
+      () =>
+        new Response(JSON.stringify({ message: 'API rate limit exceeded' }), {
+          status: 403,
+          headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '2000000000' },
+        }),
+    );
     await expect(c.testConnection()).rejects.toMatchObject({ isRateLimit: true, resetAt: 2_000_000_000_000 });
     const d = mk(() => new Response(JSON.stringify({ message: 'Bad credentials' }), { status: 401 }));
     await expect(d.testConnection()).rejects.toMatchObject({ isAuth: true });
@@ -284,7 +307,13 @@ describe('GitHubClient', () => {
     });
     expect(await c.putFile('songs/a b.cho', 'x', 'm', null)).toEqual({ sha: 'newsha' });
     await c.deleteFile('songs/a.cho', 's', 'm');
-    const shas = await c.commitFiles([{ path: 'songs/a.cho', content: 'x' }, { path: 'songs/b.cho', content: null }], 'm');
+    const shas = await c.commitFiles(
+      [
+        { path: 'songs/a.cho', content: 'x' },
+        { path: 'songs/b.cho', content: null },
+      ],
+      'm',
+    );
     expect(Object.keys(shas)).toEqual(['songs/a.cho']);
     expect(log).toContain('PUT /repos/o/r/contents/songs/a%20b.cho');
     expect(log).toContain('PATCH /repos/o/r/git/refs/heads/main');

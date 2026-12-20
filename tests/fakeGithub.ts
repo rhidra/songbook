@@ -13,22 +13,38 @@ export class FakeGitHub implements GitHubApi {
     const data = utf8(content);
     this.files.set(path, { sha: await gitBlobSha(data), data });
   }
-  text(path: string) { const f = this.files.get(path); return f ? fromUtf8(f.data) : undefined; }
-  private check() { const e = this.fail?.(); if (e) throw e; }
+  text(path: string) {
+    const f = this.files.get(path);
+    return f ? fromUtf8(f.data) : undefined;
+  }
+  private check() {
+    const e = this.fail?.();
+    if (e) throw e;
+  }
 
-  async testConnection() { this.check(); return { defaultBranch: 'main', private: true, canWrite: true }; }
+  async testConnection() {
+    this.check();
+    return { defaultBranch: 'main', private: true, canWrite: true };
+  }
   async getTree(): Promise<TreeEntry[]> {
-    this.check(); this.calls.push('tree');
+    this.check();
+    this.calls.push('tree');
     return [...this.files].map(([path, f]) => ({ path, sha: f.sha, type: 'blob' as const }));
   }
   async getBlob(sha: string) {
-    this.check(); this.calls.push('blob:' + sha.slice(0, 6));
+    this.check();
+    this.calls.push('blob:' + sha.slice(0, 6));
     for (const f of this.files.values()) if (f.sha === sha) return f.data;
     throw new GitHubError(404, 'Not Found');
   }
   async putFile(path: string, content: string | Uint8Array, message: string, sha: string | null) {
-    this.check(); this.calls.push('put:' + path);
-    if (this.beforePut) { const f = this.beforePut; this.beforePut = null; await f(); }
+    this.check();
+    this.calls.push('put:' + path);
+    if (this.beforePut) {
+      const f = this.beforePut;
+      this.beforePut = null;
+      await f();
+    }
     const cur = this.files.get(path);
     if ((cur && cur.sha !== sha) || (!cur && sha)) throw new GitHubError(409, `${path} does not match`);
     const data = typeof content === 'string' ? utf8(content) : content;
@@ -45,10 +61,14 @@ export class FakeGitHub implements GitHubApi {
     this.commits.push({ message, paths: [path] });
   }
   async commitFiles(changes: FileChange[], message: string) {
-    this.check(); this.calls.push('commit');
+    this.check();
+    this.calls.push('commit');
     const out: Record<string, string> = {};
     for (const c of changes) {
-      if (c.content === null) { this.files.delete(c.path); continue; }
+      if (c.content === null) {
+        this.files.delete(c.path);
+        continue;
+      }
       const data = typeof c.content === 'string' ? utf8(c.content) : c.content;
       const sha = await gitBlobSha(data);
       this.files.set(c.path, { sha, data });

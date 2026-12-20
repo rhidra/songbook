@@ -5,7 +5,7 @@
   const perBeat = $derived(grid === 16 ? 4 : 2);
   const beatLabel = (i: number) => (i % perBeat === 0 ? String(i / perBeat + 1) : grid === 16 ? (i % perBeat === 2 ? '&' : '') : '&');
   const glyph = (c: string) => (c === 'D' ? '↓' : c === 'U' ? '↑' : c === 'x' ? '×' : '·');
-  const name = (c: string) => ({ D: 'down', U: 'up', x: 'muted', '.': 'rest' } as Record<string, string>)[c] ?? 'rest';
+  const name = (c: string) => (({ D: 'down', U: 'up', x: 'muted', '.': 'rest' }) as Record<string, string>)[c] ?? 'rest';
 </script>
 
 {#if cells.length}
@@ -20,11 +20,45 @@
 {/if}
 
 <style>
-  .strum { display: inline-flex; gap: 2px; padding: 4px 6px; border-radius: 10px; background: var(--surface2); }
-  .strum:disabled { cursor: default; }
-  .cell { display: flex; flex-direction: column; align-items: center; width: 22px; }
-  .g { font-size: 20px; line-height: 22px; font-weight: 800; }
-  .g.D { color: var(--text); } .g.U { color: var(--chord); } .g.x, .g\. { color: var(--muted); }
-  .n { font-size: 10px; color: var(--muted); height: 12px; font-variant-numeric: tabular-nums; }
-  .beat .n { color: var(--text); font-weight: 700; }
+  .strum {
+    display: inline-flex;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background: var(--surface2);
+  }
+  .strum:disabled {
+    cursor: default;
+  }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 22px;
+  }
+  .g {
+    font-size: 20px;
+    line-height: 22px;
+    font-weight: 800;
+  }
+  .g.D {
+    color: var(--text);
+  }
+  .g.U {
+    color: var(--chord);
+  }
+  .g.x,
+  .g\. {
+    color: var(--muted);
+  }
+  .n {
+    font-size: 10px;
+    color: var(--muted);
+    height: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .beat .n {
+    color: var(--text);
+    font-weight: 700;
+  }
 </style>

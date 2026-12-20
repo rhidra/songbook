@@ -32,19 +32,31 @@ export function detectHeader(line: string): SectionHeader | null {
   const t = line.trim();
   if (!t || t.length > 40) return null;
   const decorated = /^[[({*#=\-_~\s]+.*[\])}*:=\-_~\s]+$/.test(t) || t.endsWith(':');
-  const stripped = t.replace(/^[[({*#=\-_~\s]+/, '').replace(/[\])}*:=\-_~\s]+$/, '').trim();
+  const stripped = t
+    .replace(/^[[({*#=\-_~\s]+/, '')
+    .replace(/[\])}*:=\-_~\s]+$/, '')
+    .trim();
   if (!stripped) return null;
   const m = HEADER_CORE.exec(stripped);
   if (!m) return null;
   const word = m[1].toLowerCase();
   // bare words such as "Break" or "Tag" are too ambiguous unless decorated
   if (!decorated && /^(break|tag|part|hook|riff|vamp|ending)$/.test(word) && !m[2]) return null;
-  const kind: SectionHeader['kind'] = /^(chorus|refrain|hook|post)/.test(word) ? 'chorus' : /^(bridge|middle)/.test(word) ? 'bridge' : 'verse';
+  const kind: SectionHeader['kind'] = /^(chorus|refrain|hook|post)/.test(word)
+    ? 'chorus'
+    : /^(bridge|middle)/.test(word)
+      ? 'bridge'
+      : 'verse';
   if (m[3] && isChordLine(m[3])) {
     const base = capitalise(stripped.slice(0, stripped.indexOf(m[3])).replace(/[\s:–-]+$/, ''));
     return { kind, label: base, rest: m[3] };
   }
-  const label = capitalise(stripped.replace(/\s*:\s*/, ' ').replace(/^pre[- ]?chorus/i, 'Pre-Chorus').replace(/^prechorus/i, 'Pre-Chorus'));
+  const label = capitalise(
+    stripped
+      .replace(/\s*:\s*/, ' ')
+      .replace(/^pre[- ]?chorus/i, 'Pre-Chorus')
+      .replace(/^prechorus/i, 'Pre-Chorus'),
+  );
   return { kind, label };
 }
 
@@ -126,17 +138,29 @@ export function convertChordSheet(input: string): ConvertResult {
   for (const l of rawLines) {
     const t = l.trim();
     let m: RegExpExecArray | null;
-    if ((m = /^\W*capo\W*[:\-]?\s*(?:fret\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*fret)?\W*$/i.exec(t)) || (m = /^\W*capo\s+on\s+(\d{1,2})(?:st|nd|rd|th)?\b.*$/i.exec(t))) {
+    if (
+      (m = /^\W*capo\W*[:\-]?\s*(?:fret\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*fret)?\W*$/i.exec(t)) ||
+      (m = /^\W*capo\s+on\s+(\d{1,2})(?:st|nd|rd|th)?\b.*$/i.exec(t))
+    ) {
       res.capo = parseInt(m[1], 10);
       continue;
     }
-    if ((m = /^\W*capo\W*[:\-]?\s*no\s*capo\W*$/i.exec(t)) || /^\W*no\s+capo\W*$/i.test(t)) { res.capo = 0; continue; }
-    if ((m = /^\W*tuning\W*[:\-]?\s*(.+)$/i.exec(t))) { res.tuning = normaliseTuning(m[1]); continue; }
+    if ((m = /^\W*capo\W*[:\-]?\s*no\s*capo\W*$/i.exec(t)) || /^\W*no\s+capo\W*$/i.test(t)) {
+      res.capo = 0;
+      continue;
+    }
+    if ((m = /^\W*tuning\W*[:\-]?\s*(.+)$/i.exec(t))) {
+      res.tuning = normaliseTuning(m[1]);
+      continue;
+    }
     if ((m = /^\W*key\W*[:\-]?\s*([A-G][#b]?\s*(?:m|min|minor|maj|major)?)\W*$/i.exec(t))) {
       res.key = normaliseKey(m[1]);
       continue;
     }
-    if ((m = /^\W*(?:tempo|bpm)\W*[:\-]?\s*(\d{2,3})\b.*$/i.exec(t))) { res.tempo = parseInt(m[1], 10); continue; }
+    if ((m = /^\W*(?:tempo|bpm)\W*[:\-]?\s*(\d{2,3})\b.*$/i.exec(t))) {
+      res.tempo = parseInt(m[1], 10);
+      continue;
+    }
     lines.push(l);
   }
 
@@ -150,16 +174,28 @@ export function convertChordSheet(input: string): ConvertResult {
   const rows: Row[] = [];
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
-    if (!l.trim()) { rows.push({ t: 'blank' }); continue; }
+    if (!l.trim()) {
+      rows.push({ t: 'blank' });
+      continue;
+    }
     const hdr = detectHeader(l);
     if (hdr && !isChordLine(l)) {
       rows.push({ t: 'header', h: hdr });
       if (hdr.rest) rows.push({ t: 'chords', text: hdr.rest });
       continue;
     }
-    if (isTabLine(l)) { rows.push({ t: 'tab', text: l.replace(/\s+$/, '') }); continue; }
-    if (/^\s*[|:]?[-0-9hpbrs\/\\~^()x<>*.|]{12,}\s*$/.test(l) && /-{3,}/.test(l)) { rows.push({ t: 'tab', text: l.replace(/\s+$/, '') }); continue; }
-    if (isChordLine(l)) { rows.push({ t: 'chords', text: l }); continue; }
+    if (isTabLine(l)) {
+      rows.push({ t: 'tab', text: l.replace(/\s+$/, '') });
+      continue;
+    }
+    if (/^\s*[|:]?[-0-9hpbrs\/\\~^()x<>*.|]{12,}\s*$/.test(l) && /-{3,}/.test(l)) {
+      rows.push({ t: 'tab', text: l.replace(/\s+$/, '') });
+      continue;
+    }
+    if (isChordLine(l)) {
+      rows.push({ t: 'chords', text: l });
+      continue;
+    }
     rows.push({ t: 'text', text: l });
   }
 
@@ -175,14 +211,26 @@ export function convertChordSheet(input: string): ConvertResult {
   };
 
   // ---- pass 4: build sections ---------------------------------------------------------
-  interface Sec { header?: SectionHeader; lines: ({ kind: 'lyric' | 'chordsOnly' | 'tab'; text: string } | { kind: 'blank' })[] }
+  interface Sec {
+    header?: SectionHeader;
+    lines: ({ kind: 'lyric' | 'chordsOnly' | 'tab'; text: string } | { kind: 'blank' })[];
+  }
   const secs: Sec[] = [{ lines: [] }];
   const cur = () => secs[secs.length - 1];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    if (r.t === 'header') { secs.push({ header: r.h, lines: [] }); continue; }
-    if (r.t === 'blank') { cur().lines.push({ kind: 'blank' }); continue; }
-    if (r.t === 'tab') { cur().lines.push({ kind: 'tab', text: r.text }); continue; }
+    if (r.t === 'header') {
+      secs.push({ header: r.h, lines: [] });
+      continue;
+    }
+    if (r.t === 'blank') {
+      cur().lines.push({ kind: 'blank' });
+      continue;
+    }
+    if (r.t === 'tab') {
+      cur().lines.push({ kind: 'tab', text: r.text });
+      continue;
+    }
     if (r.t === 'chords') {
       const next = rows[i + 1];
       res.chordCount += chordTokens(r.text).length;
@@ -191,7 +239,12 @@ export function convertChordSheet(input: string): ConvertResult {
         res.hasLyrics = true;
         i++;
       } else {
-        cur().lines.push({ kind: 'chordsOnly', text: chordTokens(r.text).map((c) => map(c.chord)).join(' ') });
+        cur().lines.push({
+          kind: 'chordsOnly',
+          text: chordTokens(r.text)
+            .map((c) => map(c.chord))
+            .join(' '),
+        });
       }
       continue;
     }
@@ -227,25 +280,56 @@ export function convertChordSheet(input: string): ConvertResult {
     // mixed: emit lyric block, tabs as their own blocks
     let opened = false;
     let tabRun = false;
-    const closeLyric = () => { if (opened) { out.push(`{${endName}}`); opened = false; } };
-    const closeTab = () => { if (tabRun) { out.push('{end_of_tab}'); tabRun = false; } };
+    const closeLyric = () => {
+      if (opened) {
+        out.push(`{${endName}}`);
+        opened = false;
+      }
+    };
+    const closeTab = () => {
+      if (tabRun) {
+        out.push('{end_of_tab}');
+        tabRun = false;
+      }
+    };
     for (const l of ls) {
       if (l.kind === 'tab') {
         closeLyric();
-        if (!tabRun) { out.push(label && !opened ? `{start_of_tab: ${label}}` : '{start_of_tab}'); tabRun = true; }
+        if (!tabRun) {
+          out.push(label && !opened ? `{start_of_tab: ${label}}` : '{start_of_tab}');
+          tabRun = true;
+        }
         out.push(l.text);
         continue;
       }
       closeTab();
-      if (!opened) { open(); opened = true; }
-      if (l.kind === 'blank') { out.push(''); continue; }
-      out.push(l.kind === 'chordsOnly' ? l.text.split(' ').map((c) => `[${c}] `).join('').trimEnd() : l.text);
+      if (!opened) {
+        open();
+        opened = true;
+      }
+      if (l.kind === 'blank') {
+        out.push('');
+        continue;
+      }
+      out.push(
+        l.kind === 'chordsOnly'
+          ? l.text
+              .split(' ')
+              .map((c) => `[${c}] `)
+              .join('')
+              .trimEnd()
+          : l.text,
+      );
     }
     closeTab();
     closeLyric();
     out.push('');
   }
-  res.body = out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  res.body =
+    out
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim() + '\n';
   if (!res.chordCount) warnings.push('No chords were detected in the pasted text.');
   if (res.capo) res.body = res.body; // chords already shifted to sounding pitch
   void TAB_PLAIN;

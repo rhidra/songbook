@@ -1,6 +1,11 @@
 /** Instant, typo-tolerant client-side search. */
 
-const fold = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+const fold = (s: string) =>
+  s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ');
 const tokens = (s: string) => fold(s).split(/\s+/).filter(Boolean);
 
 export function editDistance(a: string, b: string, max = 3): number {
@@ -32,7 +37,11 @@ function tokenScore(q: string, words: string[]): number {
   return best;
 }
 
-export interface Searchable { title: string; artist: string; lyrics?: string }
+export interface Searchable {
+  title: string;
+  artist: string;
+  lyrics?: string;
+}
 
 /** Returns a score > 0 when every query token matches somewhere. Higher is better. */
 export function searchScore(query: string, item: Searchable): number {

@@ -1,8 +1,6 @@
 /** Line-based three-way merge (diff3 style) using LCS anchors. Pure. */
 
-export type Region =
-  | { type: 'ok'; lines: string[] }
-  | { type: 'conflict'; base: string[]; mine: string[]; theirs: string[] };
+export type Region = { type: 'ok'; lines: string[] } | { type: 'conflict'; base: string[]; mine: string[]; theirs: string[] };
 
 export interface MergeResult {
   clean: boolean;
@@ -31,8 +29,11 @@ function lcsPairs(a: string[], b: string[]): Map<number, number> {
     let i = 0;
     let j = 0;
     while (i < an && j < bn) {
-      if (a[s + i] === b[s + j]) { out.set(s + i, s + j); i++; j++; }
-      else if (t[(i + 1) * w + j] >= t[i * w + j + 1]) i++;
+      if (a[s + i] === b[s + j]) {
+        out.set(s + i, s + j);
+        i++;
+        j++;
+      } else if (t[(i + 1) * w + j] >= t[i * w + j + 1]) i++;
       else j++;
     }
   }
@@ -104,7 +105,10 @@ export function sideBySide(mine: string, theirs: string): DiffRow[] {
   let j = 0;
   for (let i = 0; i < a.length; i++) {
     const k = m.get(i);
-    if (k === undefined) { rows.push({ mine: a[i], theirs: '', differs: true }); continue; }
+    if (k === undefined) {
+      rows.push({ mine: a[i], theirs: '', differs: true });
+      continue;
+    }
     while (j < k) rows.push({ mine: '', theirs: b[j++], differs: true });
     rows.push({ mine: a[i], theirs: b[k], differs: false });
     j = k + 1;

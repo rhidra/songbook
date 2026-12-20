@@ -5,9 +5,15 @@ export class Metronome {
   private next = 0;
   private beat = 0;
   running = false;
-  constructor(public bpm = 90, public beatsPerBar = 4, private onBeat: (beat: number) => void = () => {}) {}
+  constructor(
+    public bpm = 90,
+    public beatsPerBar = 4,
+    private onBeat: (beat: number) => void = () => {},
+  ) {}
 
-  setBpm(b: number) { this.bpm = Math.max(30, Math.min(300, b)); }
+  setBpm(b: number) {
+    this.bpm = Math.max(30, Math.min(300, b));
+  }
 
   start() {
     if (this.running) return;
