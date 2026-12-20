@@ -17,7 +17,16 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- Static, server-rendered content: visible in the raw HTML and shown until the app boots. -->
+      <div id="boot" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:24px">
+        <div style="font-size:56px;color:#ff8a4c">&#9834;</div>
+        <h1 style="margin:0;font-size:28px">Songbook</h1>
+        <p style="margin:0;opacity:.7;max-width:30em">A personal, ad-free guitar songbook.</p>
+        <p style="margin:0;font-size:13px;opacity:.7">Tempo and key data by <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a></p>
+        <noscript><p>This app needs JavaScript.</p></noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
