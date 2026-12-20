@@ -57,7 +57,7 @@ A **Lyrics / Beats** switch above the sheet (and in play mode) flips between the
 - **Proxy** (`proxy/`): Cloudflare Worker with an upstream-host allowlist and an `Origin` check. Holds the GetSongBPM key. Optional: without it you can still add songs by pasting chords.
 
 ```bash
-cd proxy && npx wrangler secret put GETSONGBPM_KEY && npx wrangler deploy
+Set the repo secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GETSONGBPM_KEY and the variable DEPLOY_PROXY=true; CI deploys the Worker (or run `cd proxy && npx wrangler deploy` by hand)
 # then set ALLOWED_ORIGINS in proxy/wrangler.toml to your Pages origin, and paste the Worker URL in Settings
 ```
 
