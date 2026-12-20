@@ -17,8 +17,7 @@ const LETTER_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, 
 const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
-export const CHORD_RE =
-  /^([A-G])([#b♯♭]?)((?:maj|min|dim|aug|sus|add|alt|m|M|[+°ø-]|\d+|[#b♯♭]\d+|\([^)]*\))*)(?:\/([A-G])([#b♯♭]?))?$/;
+export const CHORD_RE = /^([A-G])([#b♯♭]?)((?:maj|min|dim|aug|sus|add|alt|m|M|[+°ø-]|\d+|[#b♯♭]\d+|\([^)]*\))*)(?:\/([A-G])([#b♯♭]?))?$/;
 
 function accShift(a: string): number {
   if (a === '#' || a === '♯') return 1;
@@ -132,7 +131,7 @@ export function displayChord(text: string, opt: DisplayOptions): string {
   const shift = opt.transpose - opt.capo;
   if (shift === 0) return text;
   const shapesKey = opt.key ? transposeKey(opt.key, shift) : null;
-  const pref = shapesKey ? spellingForKey(shapesKey) : c.written ?? 'sharp';
+  const pref = shapesKey ? spellingForKey(shapesKey) : (c.written ?? 'sharp');
   return formatChord(transposeChord(c, shift), pref);
 }
 

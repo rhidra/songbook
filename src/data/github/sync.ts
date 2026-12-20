@@ -36,13 +36,19 @@ export class SyncEngine {
   private running: Promise<void> | null = null;
   private pausedUntil = 0;
 
-  constructor(private db: Db, private api: GitHubApi | null, private now: () => number = Date.now) {}
+  constructor(
+    private db: Db,
+    private api: GitHubApi | null,
+    private now: () => number = Date.now,
+  ) {}
 
   setApi(api: GitHubApi | null) {
     this.api = api;
     this.pausedUntil = 0;
   }
-  get connected() { return !!this.api; }
+  get connected() {
+    return !!this.api;
+  }
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -81,14 +87,23 @@ export class SyncEngine {
       rec.dirty = true;
       rec.updatedAt = now;
       if (c.content === null) {
-        if (!prev || prev.sha === null) { await tx.objectStore('files').delete(c.path); await dropFromOutbox(tx.objectStore('outbox'), c.path); continue; }
+        if (!prev || prev.sha === null) {
+          await tx.objectStore('files').delete(c.path);
+          await dropFromOutbox(tx.objectStore('outbox'), c.path);
+          continue;
+        }
         rec.deleted = true;
         delete rec.text;
         delete rec.bytes;
       } else {
         delete rec.deleted;
-        if (typeof c.content === 'string') { rec.text = c.content; delete rec.bytes; }
-        else { rec.bytes = c.content.buffer.slice(c.content.byteOffset, c.content.byteOffset + c.content.byteLength) as ArrayBuffer; delete rec.text; }
+        if (typeof c.content === 'string') {
+          rec.text = c.content;
+          delete rec.bytes;
+        } else {
+          rec.bytes = c.content.buffer.slice(c.content.byteOffset, c.content.byteOffset + c.content.byteLength) as ArrayBuffer;
+          delete rec.text;
+        }
       }
       await tx.objectStore('files').put(rec);
     }
@@ -100,7 +115,10 @@ export class SyncEngine {
       const live = paths.filter(Boolean);
       // a no-op write (e.g. unsynced file created then deleted) leaves nothing to send
       const stillDirty: string[] = [];
-      for (const p of live) { const r = await tx.objectStore('files').get(p); if (r?.dirty) stillDirty.push(p); }
+      for (const p of live) {
+        const r = await tx.objectStore('files').get(p);
+        if (r?.dirty) stillDirty.push(p);
+      }
       if (stillDirty.length) await tx.objectStore('outbox').add({ message, paths: stillDirty, createdAt: now });
     }
     await tx.done;
@@ -118,9 +136,13 @@ export class SyncEngine {
     for (const rec of files) {
       if (remote.has(rec.path) || rec.sha === null) continue;
       // the file existed remotely at our last sync but is gone now
-      if (!rec.dirty) { await this.db.delete('files', rec.path); changed.push(rec.path); }
-      else if (rec.deleted) { await this.db.delete('files', rec.path); await this.dropOutboxPath(rec.path); }
-      else await this.db.put('files', { ...rec, sha: null, base: null }); // local edit wins: re-create on push
+      if (!rec.dirty) {
+        await this.db.delete('files', rec.path);
+        changed.push(rec.path);
+      } else if (rec.deleted) {
+        await this.db.delete('files', rec.path);
+        await this.dropOutboxPath(rec.path);
+      } else await this.db.put('files', { ...rec, sha: null, base: null }); // local edit wins: re-create on push
     }
     for (const [path, sha] of remote) {
       const rec = await this.db.get('files', path);
@@ -138,7 +160,8 @@ export class SyncEngine {
     const theirs = text ? fromUtf8(bytes) : '';
     if (!rec || !rec.dirty) {
       const fresh: FileRecord = { path, sha, base: text ? theirs : null, dirty: false, updatedAt: this.now() };
-      if (text) fresh.text = theirs; else fresh.bytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      if (text) fresh.text = theirs;
+      else fresh.bytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       await this.db.put('files', fresh);
       return;
     }
@@ -150,7 +173,14 @@ export class SyncEngine {
       return;
     }
     if (!text) {
-      await this.db.put('conflicts', { path, base: '', mine: '(binary file)', theirs: '(binary file)', theirsSha: sha, createdAt: this.now() });
+      await this.db.put('conflicts', {
+        path,
+        base: '',
+        mine: '(binary file)',
+        theirs: '(binary file)',
+        theirsSha: sha,
+        createdAt: this.now(),
+      });
       this.emit({}, { type: 'conflict', path });
       return;
     }
@@ -244,7 +274,12 @@ export class SyncEngine {
     if (!c) return;
     const rec = await this.db.get('files', path);
     await this.db.put('files', {
-      path, sha: c.theirsSha, base: c.theirs, text: finalText, dirty: finalText !== c.theirs, updatedAt: this.now(),
+      path,
+      sha: c.theirsSha,
+      base: c.theirs,
+      text: finalText,
+      dirty: finalText !== c.theirs,
+      updatedAt: this.now(),
       ...(rec?.bytes && !finalText ? { bytes: rec.bytes } : {}),
     });
     await this.db.delete('conflicts', path);
@@ -257,14 +292,24 @@ export class SyncEngine {
   /** Full sync: pull then push. Concurrent calls share one run. */
   sync(): Promise<void> {
     if (this.running) return this.running;
-    this.running = this.runSync().finally(() => { this.running = null; });
+    this.running = this.runSync().finally(() => {
+      this.running = null;
+    });
     return this.running;
   }
 
   private async runSync() {
-    if (!this.api) { await this.refreshCounts(); this.emit({ state: 'local' }); return; }
+    if (!this.api) {
+      await this.refreshCounts();
+      this.emit({ state: 'local' });
+      return;
+    }
     if (this.now() < this.pausedUntil) {
-      this.emit({ state: 'paused', resumeAt: this.pausedUntil, message: `Rate limited. Sync resumes at ${new Date(this.pausedUntil).toLocaleTimeString()}.` });
+      this.emit({
+        state: 'paused',
+        resumeAt: this.pausedUntil,
+        message: `Rate limited. Sync resumes at ${new Date(this.pausedUntil).toLocaleTimeString()}.`,
+      });
       return;
     }
     this.emit({ state: 'syncing', message: undefined, resumeAt: undefined });
@@ -278,7 +323,11 @@ export class SyncEngine {
       if (e instanceof GitHubError) {
         if (e.isRateLimit) {
           this.pausedUntil = e.resetAt!;
-          this.emit({ state: 'paused', resumeAt: e.resetAt, message: `GitHub rate limit reached. Sync resumes at ${new Date(e.resetAt!).toLocaleTimeString()}.` });
+          this.emit({
+            state: 'paused',
+            resumeAt: e.resetAt,
+            message: `GitHub rate limit reached. Sync resumes at ${new Date(e.resetAt!).toLocaleTimeString()}.`,
+          });
         } else if (e.isAuth) this.emit({ state: 'auth', message: 'GitHub rejected the token. Check it in Settings.' });
         else this.emit({ state: 'error', message: `GitHub: ${e.message}` });
       } else if (e instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
@@ -288,7 +337,10 @@ export class SyncEngine {
   }
 }
 
-async function dropFromOutbox(store: { getAll(): Promise<{ id?: number; paths: string[] }[]>; delete(k: number): Promise<void>; put(v: any): Promise<unknown> }, path: string) {
+async function dropFromOutbox(
+  store: { getAll(): Promise<{ id?: number; paths: string[] }[]>; delete(k: number): Promise<void>; put(v: any): Promise<unknown> },
+  path: string,
+) {
   for (const e of await store.getAll()) {
     if (!e.paths.includes(path)) continue;
     const rest = e.paths.filter((p) => p !== path);

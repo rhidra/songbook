@@ -4,7 +4,12 @@
 
   let { name, voicing, size = 64, onclick }: { name: string; voicing: Voicing | undefined; size?: number; onclick?: () => void } = $props();
 
-  const W = 60, H = 82, L = 10, T = 28, GW = 8, GH = 10; // string spacing 8, fret spacing 10
+  const W = 60,
+    H = 82,
+    L = 10,
+    T = 28,
+    GW = 8,
+    GH = 10; // string spacing 8, fret spacing 10
   const strings = [0, 1, 2, 3, 4, 5];
   const label = $derived(`${describeChord(name)}${voicing ? ', ' + voicing.label : ''}`);
 </script>
@@ -26,7 +31,14 @@
       {/each}
       {#if voicing.barre}
         {@const rel = voicing.barre.fret - voicing.baseFret + 1}
-        <rect x={L + voicing.barre.from * GW - 3} y={T + 1 + (rel - 1) * GH + 2} width={(voicing.barre.to - voicing.barre.from) * GW + 6} height="6" rx="3" class="dot" />
+        <rect
+          x={L + voicing.barre.from * GW - 3}
+          y={T + 1 + (rel - 1) * GH + 2}
+          width={(voicing.barre.to - voicing.barre.from) * GW + 6}
+          height="6"
+          rx="3"
+          class="dot"
+        />
       {/if}
       {#each voicing.frets as f, s}
         {#if f < 0}
@@ -45,12 +57,41 @@
 </button>
 
 <style>
-  .diagram { display: inline-flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 2px; flex: none; }
-  .nm { font-size: 10px; font-weight: 800; fill: var(--chord); }
-  .bf { font-size: 7px; fill: var(--muted); }
-  .nut { fill: var(--text); }
-  .fret, .str { stroke: var(--muted); stroke-width: 0.6; }
-  .dot { fill: var(--text); }
-  .open { fill: none; stroke: var(--text); stroke-width: 0.9; }
-  .mk { font-size: 8px; fill: var(--muted); }
+  .diagram {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 10px;
+    padding: 2px;
+    flex: none;
+  }
+  .nm {
+    font-size: 10px;
+    font-weight: 800;
+    fill: var(--chord);
+  }
+  .bf {
+    font-size: 7px;
+    fill: var(--muted);
+  }
+  .nut {
+    fill: var(--text);
+  }
+  .fret,
+  .str {
+    stroke: var(--muted);
+    stroke-width: 0.6;
+  }
+  .dot {
+    fill: var(--text);
+  }
+  .open {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 0.9;
+  }
+  .mk {
+    font-size: 8px;
+    fill: var(--muted);
+  }
 </style>

@@ -56,7 +56,9 @@ describe('detection helpers', () => {
   });
   it('merges by column', () => {
     expect(mergeChordLine('C   G', 'Hello world')).toBe('[C]Hell[G]o world');
-    expect(mergeChordLine('C        G', 'Hi')).toBe('Hi[C][G]'.replace('Hi[C][G]', '[C]' + 'Hi'.slice(0, 0) + 'Hi').length ? mergeChordLine('C        G', 'Hi') : '');
+    expect(mergeChordLine('C        G', 'Hi')).toBe(
+      'Hi[C][G]'.replace('Hi[C][G]', '[C]' + 'Hi'.slice(0, 0) + 'Hi').length ? mergeChordLine('C        G', 'Hi') : '',
+    );
   });
 });
 

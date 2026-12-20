@@ -1,9 +1,28 @@
 /** Adapters that always go through the Cloudflare Worker proxy. */
 import { guarded, type Result, type ServiceConfig } from './types';
 
-export interface BpmInfo { tempo?: number; key?: string; time?: string; sourceUrl?: string }
-export interface SongsterrHit { id: number; title: string; artist: string; url: string; tuning?: string }
-export interface UgHit { id: number; title: string; artist: string; url: string; rating: number; votes: number; type: string }
+export interface BpmInfo {
+  tempo?: number;
+  key?: string;
+  time?: string;
+  sourceUrl?: string;
+}
+export interface SongsterrHit {
+  id: number;
+  title: string;
+  artist: string;
+  url: string;
+  tuning?: string;
+}
+export interface UgHit {
+  id: number;
+  title: string;
+  artist: string;
+  url: string;
+  rating: number;
+  votes: number;
+  type: string;
+}
 
 async function viaProxy(cfg: ServiceConfig, path: string, signal: AbortSignal) {
   if (!cfg.proxyUrl) throw new Error('No proxy configured');
@@ -31,7 +50,10 @@ export function searchUg(query: string, cfg: ServiceConfig): Promise<Result<UgHi
 }
 
 /** Fetches a Ultimate Guitar chord page and returns the sheet as plain chords-over-lyrics text. */
-export function fetchUgTab(url: string, cfg: ServiceConfig): Promise<Result<{ text: string; capo?: number; tuning?: string; key?: string }>> {
+export function fetchUgTab(
+  url: string,
+  cfg: ServiceConfig,
+): Promise<Result<{ text: string; capo?: number; tuning?: string; key?: string }>> {
   return guarded(async (s) => {
     const j = await viaProxy(cfg, `/ug/tab?url=${q(url)}`, s);
     if (!j?.content) return null;

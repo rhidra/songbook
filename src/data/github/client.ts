@@ -9,12 +9,23 @@ export class GitHubError extends Error {
   ) {
     super(message);
   }
-  get isAuth() { return (this.status === 401 || this.status === 403) && this.resetAt === undefined; }
-  get isRateLimit() { return this.resetAt !== undefined; }
-  get isConflict() { return this.status === 409 || this.status === 422; }
+  get isAuth() {
+    return (this.status === 401 || this.status === 403) && this.resetAt === undefined;
+  }
+  get isRateLimit() {
+    return this.resetAt !== undefined;
+  }
+  get isConflict() {
+    return this.status === 409 || this.status === 422;
+  }
 }
 
-export interface TreeEntry { path: string; sha: string; type: 'blob' | 'tree' | 'commit'; size?: number }
+export interface TreeEntry {
+  path: string;
+  sha: string;
+  type: 'blob' | 'tree' | 'commit';
+  size?: number;
+}
 
 export interface FileChange {
   path: string;
@@ -32,7 +43,11 @@ export interface GitHubApi {
   testConnection(): Promise<{ defaultBranch: string; private: boolean; canWrite: boolean }>;
 }
 
-export interface GitHubConfig { token: string; owner: string; repo: string }
+export interface GitHubConfig {
+  token: string;
+  owner: string;
+  repo: string;
+}
 
 const enc = new TextEncoder();
 export const utf8 = (s: string) => enc.encode(s);
@@ -49,7 +64,10 @@ const encPath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
 
 export class GitHubClient implements GitHubApi {
   private branch: string | null = null;
-  constructor(private cfg: GitHubConfig, private fetchImpl: typeof fetch = (...a) => fetch(...a)) {}
+  constructor(
+    private cfg: GitHubConfig,
+    private fetchImpl: typeof fetch = (...a) => fetch(...a),
+  ) {}
 
   private async req(method: string, path: string, body?: unknown, raw = false): Promise<any> {
     const res = await this.fetchImpl(`https://api.github.com${path}`, {
@@ -65,7 +83,11 @@ export class GitHubClient implements GitHubApi {
     });
     if (!res.ok) {
       let msg = res.statusText;
-      try { msg = (await res.json()).message ?? msg; } catch { /* ignore */ }
+      try {
+        msg = (await res.json()).message ?? msg;
+      } catch {
+        /* ignore */
+      }
       let resetAt: number | undefined;
       const remaining = res.headers.get('x-ratelimit-remaining');
       const reset = res.headers.get('x-ratelimit-reset');
@@ -80,7 +102,9 @@ export class GitHubClient implements GitHubApi {
     return res.json();
   }
 
-  private get base() { return `/repos/${this.cfg.owner}/${this.cfg.repo}`; }
+  private get base() {
+    return `/repos/${this.cfg.owner}/${this.cfg.repo}`;
+  }
 
   async testConnection() {
     const r = await this.req('GET', this.base);
@@ -110,7 +134,10 @@ export class GitHubClient implements GitHubApi {
 
   async putFile(path: string, content: string | Uint8Array, message: string, sha: string | null) {
     const r = await this.req('PUT', `${this.base}/contents/${encPath(path)}`, {
-      message, content: toBase64(content), ...(sha ? { sha } : {}), branch: await this.getBranch(),
+      message,
+      content: toBase64(content),
+      ...(sha ? { sha } : {}),
+      branch: await this.getBranch(),
     });
     return { sha: r.content.sha as string };
   }
@@ -136,7 +163,10 @@ export class GitHubClient implements GitHubApi {
     const commit = await this.req('GET', `${this.base}/git/commits/${head.object.sha}`);
     const tree: unknown[] = [];
     for (const c of changes) {
-      if (c.content === null) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: null }); continue; }
+      if (c.content === null) {
+        tree.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
+        continue;
+      }
       const blob = await this.req('POST', `${this.base}/git/blobs`, { content: toBase64(c.content), encoding: 'base64' });
       tree.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
     }

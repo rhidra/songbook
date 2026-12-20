@@ -54,20 +54,33 @@ export const getDb = () => db;
 // ---- routing --------------------------------------------------------------
 
 export type Route =
-  | { name: 'library' } | { name: 'add' } | { name: 'settings' }
-  | { name: 'song'; path: string } | { name: 'edit'; path: string } | { name: 'play'; path: string }
-  | { name: 'conflict'; path: string } | { name: 'setup' };
+  | { name: 'library' }
+  | { name: 'add' }
+  | { name: 'settings' }
+  | { name: 'song'; path: string }
+  | { name: 'edit'; path: string }
+  | { name: 'play'; path: string }
+  | { name: 'conflict'; path: string }
+  | { name: 'setup' };
 
 function parseHash(): Route {
   const h = (typeof location === 'undefined' ? '' : location.hash).replace(/^#\/?/, '');
   const [name, ...rest] = h.split('/');
   const path = decodeURIComponent(rest.join('/'));
   switch (name) {
-    case 'add': return { name: 'add' };
-    case 'settings': return { name: 'settings' };
-    case 'setup': return { name: 'setup' };
-    case 'song': case 'edit': case 'play': case 'conflict': return path ? ({ name, path } as Route) : { name: 'library' };
-    default: return { name: 'library' };
+    case 'add':
+      return { name: 'add' };
+    case 'settings':
+      return { name: 'settings' };
+    case 'setup':
+      return { name: 'setup' };
+    case 'song':
+    case 'edit':
+    case 'play':
+    case 'conflict':
+      return path ? ({ name, path } as Route) : { name: 'library' };
+    default:
+      return { name: 'library' };
   }
 }
 
@@ -88,7 +101,9 @@ let toastId = 0;
 export function toast(text: string, ms = 3500) {
   const id = ++toastId;
   app.toast = { text, id };
-  setTimeout(() => { if (app.toast?.id === id) app.toast = null; }, ms);
+  setTimeout(() => {
+    if (app.toast?.id === id) app.toast = null;
+  }, ms);
 }
 
 // ---- init ------------------------------------------------------------------------
@@ -104,11 +119,22 @@ export async function initApp() {
     if (ev?.type === 'changed') void refreshLibrary();
   });
   applyTheme();
-  window.addEventListener('hashchange', () => { app.route = parseHash(); });
-  window.addEventListener('popstate', () => { app.route = parseHash(); });
-  window.addEventListener('online', () => { app.online = true; void syncNow(); });
-  window.addEventListener('offline', () => { app.online = false; });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void syncNow(); });
+  window.addEventListener('hashchange', () => {
+    app.route = parseHash();
+  });
+  window.addEventListener('popstate', () => {
+    app.route = parseHash();
+  });
+  window.addEventListener('online', () => {
+    app.online = true;
+    void syncNow();
+  });
+  window.addEventListener('offline', () => {
+    app.online = false;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void syncNow();
+  });
   await refreshLibrary();
   await engine.refreshCounts();
   app.ready = true;
@@ -124,7 +150,10 @@ function makeApi() {
 export async function saveSettings(patch: Partial<Settings>) {
   app.settings = { ...app.settings, ...patch };
   await kvSet(db, 'settings', $state.snapshot(app.settings));
-  if ('token' in patch || 'repo' in patch) { engine.setApi(makeApi()); void syncNow(); }
+  if ('token' in patch || 'repo' in patch) {
+    engine.setApi(makeApi());
+    void syncNow();
+  }
   if ('theme' in patch) applyTheme();
 }
 
@@ -132,8 +161,13 @@ export function applyTheme() {
   document.documentElement.dataset.theme = app.settings.theme;
   document.documentElement.style.setProperty('--lyric-size', app.settings.fontSize + 'px');
   document.documentElement.style.setProperty('--lyric-base', app.settings.fontSize + 'px');
-  const dark = app.settings.theme === 'dark' || app.settings.theme === 'stage' || (app.settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', app.settings.theme === 'stage' ? '#000000' : dark ? '#111114' : '#f6f4ef');
+  const dark =
+    app.settings.theme === 'dark' ||
+    app.settings.theme === 'stage' ||
+    (app.settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document
+    .querySelector('meta[name=theme-color]')
+    ?.setAttribute('content', app.settings.theme === 'stage' ? '#000000' : dark ? '#111114' : '#f6f4ef');
 }
 
 // ---- library ----------------------------------------------------------------------------
@@ -141,13 +175,34 @@ export function applyTheme() {
 export function indexItem(path: string, text: string, hasAttachment = false): IndexItem {
   const song = toSong(text);
   const m = song.meta;
-  const key = parseKey(m.key) ?? guessKey(allChords(song).map(parseChord).filter((c): c is NonNullable<typeof c> => !!c));
+  const key =
+    parseKey(m.key) ??
+    guessKey(
+      allChords(song)
+        .map(parseChord)
+        .filter((c): c is NonNullable<typeof c> => !!c),
+    );
   const sounding = key ? transposeKey(key, m.transpose) : null;
-  const lyrics = song.blocks.flatMap((b) => b.items.filter((i) => i.type === 'lyric').map((i) => (i.type === 'lyric' ? i.segments.map((s) => s.text).join('') : ''))).join(' ');
+  const lyrics = song.blocks
+    .flatMap((b) =>
+      b.items.filter((i) => i.type === 'lyric').map((i) => (i.type === 'lyric' ? i.segments.map((s) => s.text).join('') : '')),
+    )
+    .join(' ');
   return {
-    path, title: m.title || path.replace(/^songs\//, '').replace(/\.cho$/, ''), artist: m.artist, key: m.key, capo: m.capo, transpose: m.transpose,
-    soundingKey: sounding ? formatKey(sounding, spellingForKey(sounding)) : undefined, status: m.status, tempo: m.tempo, tuning: m.tuning,
-    hasScore: !!m.gpFile || hasAttachment, added: m.added, lastPracticed: m.lastPracticed, lyrics,
+    path,
+    title: m.title || path.replace(/^songs\//, '').replace(/\.cho$/, ''),
+    artist: m.artist,
+    key: m.key,
+    capo: m.capo,
+    transpose: m.transpose,
+    soundingKey: sounding ? formatKey(sounding, spellingForKey(sounding)) : undefined,
+    status: m.status,
+    tempo: m.tempo,
+    tuning: m.tuning,
+    hasScore: !!m.gpFile || hasAttachment,
+    added: m.added,
+    lastPracticed: m.lastPracticed,
+    lyrics,
   };
 }
 
@@ -209,7 +264,8 @@ export async function setStatus(path: string, status: Status) {
 export async function loadSamples() {
   for (const s of SAMPLES) {
     const path = 'songs/' + s.file;
-    if (!(await engine.read(path))) await engine.write([{ path, content: s.text }], `Add: ${toSong(s.text).meta.artist} - ${toSong(s.text).meta.title}`);
+    if (!(await engine.read(path)))
+      await engine.write([{ path, content: s.text }], `Add: ${toSong(s.text).meta.artist} - ${toSong(s.text).meta.title}`);
   }
   await refreshLibrary();
 }

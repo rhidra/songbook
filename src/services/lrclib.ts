@@ -16,8 +16,14 @@ const BASE = 'https://lrclib.net';
 
 function norm(r: any): LrcTrack {
   return {
-    id: r.id, title: r.trackName ?? r.name ?? '', artist: r.artistName ?? '', album: r.albumName ?? '',
-    duration: Math.round(r.duration ?? 0), plain: r.plainLyrics ?? '', synced: r.syncedLyrics ?? undefined, instrumental: !!r.instrumental,
+    id: r.id,
+    title: r.trackName ?? r.name ?? '',
+    artist: r.artistName ?? '',
+    album: r.albumName ?? '',
+    duration: Math.round(r.duration ?? 0),
+    plain: r.plainLyrics ?? '',
+    synced: r.syncedLyrics ?? undefined,
+    instrumental: !!r.instrumental,
   };
 }
 
@@ -40,6 +46,9 @@ export function searchLrclib(q: string, cfg: ServiceConfig = {}): Promise<Result
       if (!cfg.proxyUrl || signal.aborted) throw e;
       json = await getJson(`${cfg.proxyUrl.replace(/\/$/, '')}/lrclib${path}`, f, signal);
     }
-    return (json ?? []).map(norm).filter((t) => !t.instrumental).slice(0, 15);
+    return (json ?? [])
+      .map(norm)
+      .filter((t) => !t.instrumental)
+      .slice(0, 15);
   });
 }

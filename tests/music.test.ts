@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { parseChord, formatChord, transposeChord, displayChord, parseKey, formatKey, spellingForKey, guessKey, isChord, noteName, transposeText, soundingKey, prefFor } from '../src/core/music/chord';
+import {
+  parseChord,
+  formatChord,
+  transposeChord,
+  displayChord,
+  parseKey,
+  formatKey,
+  spellingForKey,
+  guessKey,
+  isChord,
+  noteName,
+  transposeText,
+  soundingKey,
+  prefFor,
+} from '../src/core/music/chord';
 import { rankCapo, shapeScore } from '../src/core/music/capo';
 import { voicingsFor, parseDefine, describeChord, familyOf } from '../src/core/music/diagrams';
 

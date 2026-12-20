@@ -336,3 +336,10 @@ tests/fixtures/     sample pastes and .cho files
 - Save this spec as `SPEC.md` at the repo root and treat it as the source of truth. Work one milestone at a time, and stop to ask before changing the file format, adding a dependency over 20 KB gzip, or adding a network destination.
 - Keep a short `DECISIONS.md` log of choices the spec leaves open.
 - Keep the specs consistent with the state of the app
+
+## Implementation status (kept in sync with the app)
+
+- Milestones 1–6 are implemented; see `README.md` for the feature table and `DECISIONS.md` for deviations and open choices.
+- Deviations from this spec: no ESLint (typescript-eslint lacks TypeScript 7 support; `npm run lint` runs strict `svelte-check`); chord diagrams are generated from shape templates rather than a bundled database; Songsterr tab *content* is not fetched, only the page link.
+- The LRCLIB, GetSongBPM, Songsterr and Ultimate Guitar adapters have not yet been exercised against the live services (not reachable from the build environment) and are covered by mocked tests only.
+- Chords stored in a `.cho` file are the *sounding* chords; `{capo:}` is the user's capo and display shapes are file chord + transpose − capo (DECISIONS.md #1).

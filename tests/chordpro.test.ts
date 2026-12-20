@@ -1,8 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  parse, serialize, toSong, setMeta, setDirective, setLyricLine, replaceLine, parseLyricLine, formatLyricLine,
-  distinctChords, allChords, buildHeader, songFileName, slugify, parseStrum, gridChords, STATUSES,
+  parse,
+  serialize,
+  toSong,
+  setMeta,
+  setDirective,
+  setLyricLine,
+  replaceLine,
+  parseLyricLine,
+  formatLyricLine,
+  distinctChords,
+  allChords,
+  buildHeader,
+  songFileName,
+  slugify,
+  parseStrum,
+  gridChords,
+  STATUSES,
 } from '../src/core/chordpro';
 
 const sample = readFileSync(new URL('./fixtures/sample.cho', import.meta.url), 'utf8');
@@ -33,7 +48,11 @@ describe('round trip', () => {
     expect(t).toContain('{capo: 2}');
     expect(t).toContain('{meta: last_practiced 2026-12-21}');
     // everything outside the edited lines is identical
-    const strip = (s: string) => s.split('\n').filter((l) => !/transpose|capo|last_practiced/.test(l)).join('\n');
+    const strip = (s: string) =>
+      s
+        .split('\n')
+        .filter((l) => !/transpose|capo|last_practiced/.test(l))
+        .join('\n');
     expect(strip(t)).toBe(strip(sample));
   });
 });
@@ -41,7 +60,19 @@ describe('round trip', () => {
 describe('toSong', () => {
   const song = toSong(sample);
   it('reads metadata', () => {
-    expect(song.meta).toMatchObject({ title: 'Amazing Grace', artist: 'Traditional', key: 'G', capo: 0, tempo: 72, time: '3/4', tuning: 'E A D G B E', status: 'learning', strum: 'D.DU.UDU', strumGrid: 8, added: '2026-12-20' });
+    expect(song.meta).toMatchObject({
+      title: 'Amazing Grace',
+      artist: 'Traditional',
+      key: 'G',
+      capo: 0,
+      tempo: 72,
+      time: '3/4',
+      tuning: 'E A D G B E',
+      status: 'learning',
+      strum: 'D.DU.UDU',
+      strumGrid: 8,
+      added: '2026-12-20',
+    });
     expect(song.warnings).toEqual([]);
   });
   it('builds blocks', () => {
@@ -82,7 +113,10 @@ describe('lyric lines', () => {
     for (const l of ['[C]Hello [G]world', 'no chords', '[C][G]', 'lead [Am]in', '']) {
       expect(formatLyricLine(parseLyricLine(l))).toBe(l);
     }
-    expect(parseLyricLine('lead [Am]in')).toEqual([{ chord: null, text: 'lead ' }, { chord: 'Am', text: 'in' }]);
+    expect(parseLyricLine('lead [Am]in')).toEqual([
+      { chord: null, text: 'lead ' },
+      { chord: 'Am', text: 'in' },
+    ]);
   });
   it('edits a single line', () => {
     const doc = parse(sample);
@@ -107,7 +141,19 @@ describe('header helpers', () => {
     expect(setMeta('{meta: x 1}\n', 'x', null)).toBe('');
   });
   it('builds a header and file names', () => {
-    const h = buildHeader({ title: 'T', artist: 'A', key: 'C', capo: 2, tempo: 90, time: '4/4', tuning: 'E A D G B E', strum: 'D.D', songsterrUrl: 'u', lrclibId: 5, added: '2026-01-01' });
+    const h = buildHeader({
+      title: 'T',
+      artist: 'A',
+      key: 'C',
+      capo: 2,
+      tempo: 90,
+      time: '4/4',
+      tuning: 'E A D G B E',
+      strum: 'D.D',
+      songsterrUrl: 'u',
+      lrclibId: 5,
+      added: '2026-01-01',
+    });
     expect(toSong(h).meta).toMatchObject({ title: 'T', capo: 2, tempo: 90, songsterrUrl: 'u', lrclibId: '5' });
     expect(songFileName('Oasis', 'Wonderwall')).toBe('oasis--wonderwall.cho');
     expect(songFileName('Beyoncé', "What's Up? & more")).toBe('beyonce--what-s-up-and-more.cho');

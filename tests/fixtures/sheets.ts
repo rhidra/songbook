@@ -24,7 +24,9 @@ G                      D
 That saved a wretch like me
 `,
     expect: {
-      key: 'G', hasLyrics: true, chordCount: 6,
+      key: 'G',
+      hasLyrics: true,
+      chordCount: 6,
       contains: ['{start_of_verse: Verse 1}', '[G]Amazing grace', '[G]That saved', '{end_of_verse}'],
     },
   },
