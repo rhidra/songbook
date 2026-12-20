@@ -119,3 +119,57 @@ describe('header helpers', () => {
     expect(STATUSES).toHaveLength(4);
   });
 });
+
+import { lineChords, buildSegments, editChordAt, setSectionStrum, recentChords } from '../src/core/chordpro';
+import { search, searchScore, editDistance } from '../src/core/search';
+
+describe('chord editing', () => {
+  const t = '{title: x}\n{start_of_verse}\n[C]Hello [G]world again\n{end_of_verse}\n';
+  it('round-trips marks', () => {
+    const { text, marks } = lineChords(parseLyricLine('[C]Hello [G]world'));
+    expect(text).toBe('Hello world');
+    expect(formatLyricLine(buildSegments(text, marks))).toBe('[C]Hello [G]world');
+    expect(formatLyricLine(buildSegments('abc', []))).toBe('abc');
+  });
+  it('adds, changes and removes a chord', () => {
+    let o = editChordAt(t, 2, 12, 'Am');
+    expect(o).toContain('[C]Hello [G]world [Am]again');
+    o = editChordAt(o, 2, 0, 'Cmaj7');
+    expect(o).toContain('[Cmaj7]Hello');
+    o = editChordAt(o, 2, 6, null);
+    expect(o).toContain('[Cmaj7]Hello world [Am]again');
+    expect(editChordAt(t, 99, 0, 'C')).toBe(t);
+    expect(editChordAt('plain', 0, 0, 'C')).toBe('[C]plain');
+  });
+  it('sets and clears a section strum override', () => {
+    const o = setSectionStrum(t, 1, 'D.DU');
+    expect(o).toContain('{start_of_verse}\n{x_strum: D.DU}\n[C]Hello');
+    expect(setSectionStrum(o, 1, 'UUUU')).toContain('{x_strum: UUUU}');
+    expect(setSectionStrum(o, 1, null)).toBe(t);
+    expect(setSectionStrum(t, 1, null)).toBe(t);
+  });
+  it('tracks recent chords', () => {
+    expect(recentChords(['A', 'B', 'C'], 'B')).toEqual(['B', 'A', 'C']);
+    expect(recentChords(['A'], 'Z', 1)).toEqual(['Z']);
+  });
+});
+
+describe('search', () => {
+  const items = [
+    { title: 'Wonderwall', artist: 'Oasis', lyrics: 'maybe you are gonna be the one that saves me' },
+    { title: 'Karma Police', artist: 'Radiohead', lyrics: 'this is what you get' },
+    { title: 'Amazing Grace', artist: 'Traditional', lyrics: 'how sweet the sound' },
+  ];
+  it('is typo tolerant and searches lyrics and artists', () => {
+    expect(search('wonderwal', items)[0].title).toBe('Wonderwall');
+    expect(search('wonderwll', items)[0].title).toBe('Wonderwall');
+    expect(search('radiohed', items)[0].artist).toBe('Radiohead');
+    expect(search('sweet sound', items)[0].title).toBe('Amazing Grace');
+    expect(search('karma police', items)).toHaveLength(1);
+    expect(search('zzzz', items)).toHaveLength(0);
+    expect(search('', items)).toHaveLength(3);
+    expect(searchScore('ab', { title: 'x', artist: 'y' })).toBe(0);
+    expect(editDistance('abc', 'acb')).toBe(1);
+    expect(editDistance('a', 'abcdefg')).toBeGreaterThan(3);
+  });
+});

@@ -10,10 +10,16 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "prebuild": "node scripts/copy-alphatab.mjs",
+    "predev": "node scripts/copy-alphatab.mjs",
+    "postinstall": "node scripts/copy-alphatab.mjs"
   },
   "devDependencies": {
+    "@coderline/alphatab-vite": "^1.9.0",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "fake-indexeddb": "^6.2.9",
     "idb": "^8.0.4",
@@ -23,5 +29,8 @@
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@coderline/alphatab": "^1.9.0"
   }
 }
