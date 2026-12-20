@@ -32,6 +32,64 @@ test('first run: setup guide, demo songs, library', async ({ page }) => {
   await expect(page.getByText('Amazing Grace')).toHaveCount(0);
 });
 
+test('beat view: bars, pickups and beat numbers under the lyrics', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Try it with demo songs').click();
+  await page.getByText('Amazing Grace').click();
+  const first = page.locator('.bl').first();
+  await expect(first).toBeVisible();
+  // pickup "A-" on beat 3, then a bar of G counted 1 2 3
+  await expect(first.getByRole('group', { name: /^Pickup: 3 A-/ })).toBeVisible();
+  await expect(first.getByRole('group', { name: 'Bar: 1 G ma-, 2 hold, 3 zing' })).toBeVisible();
+  // a bar with no chord written shows the chord still sounding
+  await expect(page.locator('.bl .carry').first()).toHaveText('D');
+  // chord editing still works on the raw line
+  await page.getByRole('button', { name: 'Edit chords' }).click();
+  await expect(page.locator('.bl')).toHaveCount(0);
+  await expect(page.locator('.line').first()).toContainText('|');
+});
+
+test('import: bar lines guessed from synced lyrics and tempo', async ({ page }) => {
+  const p = 60 / 80; // 80 BPM, 4/4, a line every 2 bars
+  const lines = ['Row row row your boat', 'Gently down the stream', 'Merrily merrily merrily merrily', 'Life is but a dream'];
+  const stamp = (t: number) => `[00:${t.toFixed(2).padStart(5, '0')}]`;
+  await page.route('https://lrclib.net/api/search**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 7,
+          trackName: 'Row Your Boat',
+          artistName: 'Traditional',
+          albumName: '',
+          duration: 30,
+          plainLyrics: lines.join('\n'),
+          syncedLyrics: lines.map((l, i) => stamp(2 + i * 8 * p) + l).join('\n'),
+          instrumental: false,
+        },
+      ],
+    }),
+  );
+  await page.goto('/');
+  await page.getByText('Skip for now').click();
+  await page.getByRole('button', { name: /Add/ }).last().click();
+  await page.getByLabel('Song name').fill('row your boat');
+  await page.locator('.cand', { hasText: 'Row Your Boat' }).click();
+  await expect(page.getByText('Set the tempo to place the bar lines.')).toBeVisible();
+  await page.getByPlaceholder('BPM').fill('80');
+  await expect(page.getByText(/Bar lines added to 4 of 4 lyric lines/)).toBeVisible();
+  // the sticky save bar covers the bottom of the draft until it is scrolled all the way
+  const toBottom = () => page.locator('.scroll').evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await toBottom();
+  await page.getByText('ChordPro preview', { exact: true }).click();
+  await expect(page.locator('pre.src')).toContainText('|Row row row your |boat _ _ _');
+  await toBottom();
+  await page.getByText('Sheet preview', { exact: true }).click();
+  await expect(page.locator('.prev .bl')).toHaveCount(4);
+  // turning it off restores the plain lyrics
+  await page.getByLabel('Guess bar lines from the synced lyrics').uncheck();
+  await expect(page.locator('pre.src')).toContainText('\nRow row row your boat\n');
+});
+
 test('add a song from a pasted chord sheet; transpose persists across reload', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Skip for now').click();

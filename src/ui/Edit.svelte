@@ -31,7 +31,10 @@
               /^(\s*\{)([^:}\s]*)(.*)(\})(\s*)$/,
               (_, a, n, v, c, s) => `${esc(a)}<span class="hd">${esc(n)}</span><span class="hv">${esc(v)}</span>${esc(c)}${s}`,
             );
-          return esc(l).replace(/\[([^\]]*)\]/g, '<span class="hk">[$1]</span>');
+          return esc(l)
+            .replace(/\|/g, '<span class="hb">|</span>')
+            .replace(/(^|\s)_(?=\s|$)/g, '$1<span class="hb">_</span>')
+            .replace(/\[([^\]]*)\]/g, '<span class="hk">[$1]</span>');
         })
         .join('\n') + '\n'
     );
@@ -159,6 +162,10 @@
   }
   :global(.hv) {
     color: #1c7ed6;
+  }
+  :global(.hb) {
+    color: var(--muted);
+    font-weight: 700;
   }
   :global(.hk) {
     color: var(--chord);

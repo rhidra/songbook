@@ -7,7 +7,9 @@
   import { searchScore } from '../core/search';
   import { splitLyrics, sectionsToChordPro, mergeSections, splitSection, type DraftSection } from '../core/import/sections';
   import { convertChordSheet } from '../core/import/convert';
-  import { buildHeader, slugify, type Status } from '../core/chordpro';
+  import { buildHeader, slugify, beatsPerBar, type Status } from '../core/chordpro';
+  import { guessBeatLines } from '../core/import/beatguess';
+  import SheetBody from './SheetBody.svelte';
   import StrumEditor from './StrumEditor.svelte';
   import StrumRow from './StrumRow.svelte';
   import type { Result } from '../services/types';
@@ -48,6 +50,10 @@
   let attachErr = $state('');
   let saving = $state(false);
   let showSource = $state(false);
+  let showPreview = $state(false);
+  /** LRCLIB synced lyrics, for guessing bar lines */
+  let synced = $state('');
+  let guessBeats = $state(true);
 
   const cfg = $derived({ proxyUrl: app.settings.proxyUrl || undefined });
   const converted = $derived(chordsText.trim() ? convertChordSheet(chordsText) : null);
@@ -106,6 +112,7 @@
     lrclibId = c.lrc?.id;
     songsterrUrl = c.songsterrUrl ?? '';
     sections = c.lrc?.plain ? splitLyrics(c.lrc.plain) : [];
+    synced = c.lrc?.synced ?? '';
     step = 'draft';
     status = { lyrics: c.lrc?.plain ? 'found' : 'not_found' };
     if (!app.settings.proxyUrl) {
@@ -136,6 +143,7 @@
     title = query.trim();
     artist = '';
     sections = [];
+    synced = '';
     status = {};
     step = 'draft';
   }
@@ -156,6 +164,14 @@
     return (converted?.chordCount ? converted.body + (lyr ? '\n' : '') : '') + lyr;
   });
 
+  // bar lines guessed from line timings + tempo (a starting point, fixed up in the editor)
+  const guess = $derived(
+    synced && guessBeats && tempo !== '' && Number(tempo) > 0
+      ? guessBeatLines(body.split('\n'), synced, { bpm: Number(tempo), perBar: beatsPerBar(time) })
+      : null,
+  );
+  const finalBody = $derived(guess?.matched ? guess.lines.join('\n') : body);
+
   const text = $derived(
     buildHeader({
       title: title.trim() || 'Untitled',
@@ -172,7 +188,7 @@
     }).replace('{meta: strum_grid 8}', `{meta: strum_grid ${grid}}`) +
       (attachment ? `{meta: gp_file ${attachFileName()}}\n` : '') +
       '\n' +
-      body,
+      finalBody,
   );
 
   function attachFileName() {
@@ -373,6 +389,24 @@
           <div class="grow"></div>
           <button class="btn small" onclick={() => (rhythmOpen = true)}>Edit</button>
         </div>
+        {#if synced}
+          <label class="row sm check">
+            <input type="checkbox" bind:checked={guessBeats} />
+            Guess bar lines from the synced lyrics
+          </label>
+          {#if guessBeats}
+            {#if tempo === '' || !(Number(tempo) > 0)}
+              <div class="warn sm">Set the tempo to place the bar lines.</div>
+            {:else if guess?.matched}
+              <div class="muted sm">
+                Bar lines added to {guess.matched} of {guess.total} lyric lines, from when each line starts and the tempo. Where beat 1 falls
+                and how words split inside a line are guesses: check them in the sheet preview and fix them in the editor.
+              </div>
+            {:else if guess}
+              <div class="warn sm">The synced lyrics didn't match these lyric lines, so no bar lines were added.</div>
+            {/if}
+          {/if}
+        {/if}
       </section>
 
       <section class="card stack">
@@ -387,11 +421,16 @@
         {#if attachErr}<div class="warn sm">{attachErr}</div>{/if}
       </section>
 
+      <details class="card" bind:open={showPreview}>
+        <summary>Sheet preview</summary>
+        {#if showPreview}<div class="prev"><SheetBody {text} /></div>{/if}
+      </details>
+
       <details class="card" bind:open={showSource}>
         <summary>ChordPro preview</summary>
         <pre class="src">{text}</pre>
       </details>
-      <div style="height:84px"></div>
+      <div style="height:84px;flex:none"></div>
     </div>
     <div class="savebar">
       <button class="btn primary big" disabled={saving || !title.trim()} onclick={save}>{saving ? 'Saving…' : 'Save to songbook'}</button>
@@ -519,6 +558,13 @@
     color: var(--accent);
     padding: 4px 0;
     display: block;
+  }
+  .check {
+    gap: 8px;
+    align-items: center;
+  }
+  .prev {
+    margin-top: 10px;
   }
   .savebar {
     position: absolute;
