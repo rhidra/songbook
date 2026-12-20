@@ -10,6 +10,7 @@
     recentChords,
     distinctChords,
     allChords,
+    songHasBars,
     STATUSES,
     type Status,
   } from '../core/chordpro';
@@ -17,6 +18,7 @@
   import { rankCapo } from '../core/music/capo';
   import { voicingsFor, parseDefine, type Voicing } from '../core/music/diagrams';
   import SheetBody from './SheetBody.svelte';
+  import ViewToggle from './ViewToggle.svelte';
   import ChordDiagram from './ChordDiagram.svelte';
   import ChordPicker from './ChordPicker.svelte';
   import StrumEditor from './StrumEditor.svelte';
@@ -304,12 +306,14 @@
               {/each}
             </div>
           {/if}
+          {#if songHasBars(song) && !editing}<div class="vt"><ViewToggle /></div>{/if}
           {#if editing}<div class="hint">Tap a word to add a chord, or a chord to change or remove it.</div>{/if}
           <SheetBody
             {text}
             {transpose}
             {capo}
             {editing}
+            view={app.settings.view}
             onchord={openPop}
             onpick={(line, pos, current) => (picker = { line, pos, current: current ? show(current) : null })}
             onstrum={() => (rhythm = true)}
@@ -492,6 +496,9 @@
     padding: 4px 0 14px;
     scrollbar-width: none;
     margin: 0 -4px;
+  }
+  .vt {
+    margin-bottom: 12px;
   }
   .hint {
     padding: 8px 12px;

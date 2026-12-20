@@ -48,7 +48,7 @@ That |[G]saved _ a |[Em]wretch _ like |[D]me _ _ |_ _
 - A chord sits on the beat of the token it's attached to. A bar with no chord shows the one still ringing, faded.
 - Leave the end of a line short when the next line has a pickup: the app shortens that bar for you so the count never doubles up.
 
-Lines without `|` show as plain chords over lyrics, exactly as before. Other ChordPro apps show the marks as text.
+A **Lyrics / Beats** switch above the sheet (and in play mode) flips between the clean chords-over-lyrics look and the beat-by-beat view; the choice is remembered. Lines without `|` always show as plain chords over lyrics. Other ChordPro apps show the marks as text.
 
 ## Architecture
 

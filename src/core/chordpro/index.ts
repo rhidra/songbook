@@ -8,6 +8,7 @@
  */
 
 export * from './beats';
+import { hasBars } from './beats';
 
 export type BlockKind = 'verse' | 'chorus' | 'bridge' | 'tab' | 'grid' | 'notes' | 'part';
 
@@ -412,6 +413,11 @@ export function toSong(text: string): Song {
 
 function defaultLabel(k: BlockKind): string {
   return { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab', grid: 'Grid', notes: 'Notes', part: '' }[k];
+}
+
+/** True when any lyric line uses bar lines (so the Lyrics/Beats switch is worth showing). */
+export function songHasBars(song: Song): boolean {
+  return song.blocks.some((b) => b.items.some((i) => i.type === 'lyric' && hasBars(i.raw)));
 }
 
 /** Every chord that appears in the song in order of first use. */

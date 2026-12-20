@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { readSong, back } from './store.svelte';
-  import { toSong } from '../core/chordpro';
+  import { app, readSong, back } from './store.svelte';
+  import { toSong, songHasBars } from '../core/chordpro';
   import SheetBody from './SheetBody.svelte';
+  import ViewToggle from './ViewToggle.svelte';
   import { Metronome, beatsPerBar } from './metronome';
 
   let { path }: { path: string } = $props();
@@ -110,14 +111,17 @@
         <div class="muted sub">
           {song.meta.artist}{capo ? ` · capo ${capo}` : ''}{transpose ? ` · ${transpose > 0 ? '+' : ''}${transpose}` : ''}
         </div>
-        {#if text !== null}<SheetBody {text} {transpose} {capo} showStrum={true} />{/if}
+        {#if text !== null}<SheetBody {text} {transpose} {capo} showStrum={true} view={app.settings.view} />{/if}
         <div style="height:60vh"></div>
       </div>
     {/if}
   </div>
   {#if metroOn}<div class="beat" class:on={pulse}></div>{/if}
   {#if controls}
-    <div class="bar top"><button class="btn" onclick={back}>✕ Close</button></div>
+    <div class="bar top">
+      <button class="btn" onclick={back}>✕ Close</button>
+      {#if song && songHasBars(song)}<ViewToggle />{/if}
+    </div>
     <div class="bar bottom">
       <button class="btn" class:primary={scrolling} onclick={toggleScroll} aria-pressed={scrolling}>
         {scrolling ? '❚❚ Scroll' : '▶ Scroll'}
@@ -177,7 +181,7 @@
   .bar.top {
     top: 0;
     padding-top: calc(var(--safe-t) + 8px);
-    justify-content: flex-start;
+    justify-content: space-between;
   }
   .bar.bottom {
     bottom: 0;

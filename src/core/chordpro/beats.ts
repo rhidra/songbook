@@ -160,3 +160,29 @@ export function beatLineText(raw: string): string {
     .join(' ')
     .replace(/- /g, '');
 }
+
+/**
+ * A barred line as an ordinary chords-over-lyrics line: bar lines and holds are dropped,
+ * `~` becomes a space and `ma- zing` is rejoined as `mazing`, each chord staying on its
+ * syllable. A chord on a held beat moves to the next word.
+ */
+export function barsToPlain(raw: string): string {
+  const parts = splitBars(raw);
+  let out = '';
+  let pending = '';
+  let join = true; // no space needed before the next word
+  for (const part of parts)
+    for (const t of beatTokens(part)) {
+      const chords = t.chords.map((c) => `[${c}]`).join('');
+      if (!t.text) {
+        pending += chords;
+        continue;
+      }
+      const syl = t.text.endsWith('-');
+      const word = syl ? t.text.slice(0, -1) : t.text;
+      out += (join ? '' : ' ') + pending + chords + word;
+      pending = '';
+      join = syl;
+    }
+  return out + pending;
+}

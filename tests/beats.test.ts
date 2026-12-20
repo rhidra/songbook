@@ -7,6 +7,10 @@ import {
   layoutBeats,
   lastChordOf,
   beatLineText,
+  barsToPlain,
+  songHasBars,
+  formatLyricLine,
+  parseLyricLine,
   toSong,
   allChords,
   type BeatLine,
@@ -81,6 +85,22 @@ describe('bar notation', () => {
     expect(allChords(song)).toEqual(['G', 'G7']);
     const it0 = song.blocks[0].items[0];
     expect(it0.type === 'lyric' && it0.raw).toBe('A- |[G]ma- _ zing |[G7]grace');
+  });
+});
+
+describe('lyrics view', () => {
+  it('turns bar notation back into ordinary chords over lyrics', () => {
+    expect(barsToPlain('A- |[G]ma- _ zing |[G7]grace, _ how |[C]sweet _ the |[G]sound _')).toBe(
+      'A[G]mazing [G7]grace, how [C]sweet the [G]sound',
+    );
+    expect(barsToPlain("Com- in' for~to |[Bb7]car- ry me _ |[Eb]home _ _")).toBe("Comin' for to [Bb7]carry me [Eb]home");
+    // a chord on a held beat moves to the next word; a trailing chord stays
+    expect(barsToPlain('|[G]a _ |[C]_ b |[D]')).toBe('[G]a [C]b[D]');
+    expect(formatLyricLine(parseLyricLine(barsToPlain('|[G]hi _')))).toBe('[G]hi');
+  });
+  it('knows whether a song has bars', () => {
+    expect(songHasBars(toSong('{title: T}\n[G]plain line\n'))).toBe(false);
+    expect(songHasBars(toSong('{title: T}\n|[G]barred line\n'))).toBe(true);
   });
 });
 
