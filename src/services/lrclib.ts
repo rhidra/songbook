@@ -14,10 +14,21 @@ export interface LrcTrack {
 
 const BASE = 'https://lrclib.net';
 
+/** LRCLIB titles are sometimes "Artist-Title" or "Artist - Title". */
+export function cleanTitle(title: string, artist: string): string {
+  const t = title.trim();
+  const a = artist.trim();
+  if (a && t.toLowerCase().startsWith(a.toLowerCase())) {
+    const rest = t.slice(a.length).replace(/^\s*[-–—:]\s*/, '');
+    if (rest && rest !== t.slice(a.length)) return rest;
+  }
+  return t;
+}
+
 function norm(r: any): LrcTrack {
   return {
     id: r.id,
-    title: r.trackName ?? r.name ?? '',
+    title: cleanTitle(r.trackName ?? r.name ?? '', r.artistName ?? ''),
     artist: r.artistName ?? '',
     album: r.albumName ?? '',
     duration: Math.round(r.duration ?? 0),

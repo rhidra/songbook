@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
-import { searchLrclib } from '../src/services/lrclib';
+import { searchLrclib, cleanTitle } from '../src/services/lrclib';
 import { lookupBpm, searchSongsterr, searchUg, fetchUgTab, ugToPlain } from '../src/services/proxy';
 import { gather } from '../src/services/gather';
 import { guarded } from '../src/services/types';
@@ -128,5 +128,15 @@ describe('lookup cache', () => {
       () => false,
     );
     expect(calls).toBe(3); // negative results are not cached
+  });
+});
+
+describe('cleanTitle', () => {
+  it('strips an "Artist-" prefix from LRCLIB titles', () => {
+    expect(cleanTitle('Oasis-Wonderwall', 'Oasis')).toBe('Wonderwall');
+    expect(cleanTitle('Oasis - Wonderwall', 'Oasis')).toBe('Wonderwall');
+    expect(cleanTitle('Wonderwall', 'Oasis')).toBe('Wonderwall');
+    expect(cleanTitle('Oasis', 'Oasis')).toBe('Oasis');
+    expect(cleanTitle('Oasisis', 'Oasis')).toBe('Oasisis');
   });
 });
