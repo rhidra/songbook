@@ -138,5 +138,9 @@ describe('cleanTitle', () => {
     expect(cleanTitle('Wonderwall', 'Oasis')).toBe('Wonderwall');
     expect(cleanTitle('Oasis', 'Oasis')).toBe('Oasis');
     expect(cleanTitle('Oasisis', 'Oasis')).toBe('Oasisis');
+    expect(cleanTitle('Oasis  Wonderwall', 'Oasis')).toBe('Wonderwall');
+    expect(cleanTitle('Oasis - Wonderwall (Official Video)', 'Oasis')).toBe('Wonderwall');
+    expect(cleanTitle('Wonderwall (Remastered 2014)', 'Oasis')).toBe('Wonderwall');
+    expect(cleanTitle('Wonderwall (Acoustic)', 'Oasis')).toBe('Wonderwall (Acoustic)');
   });
 });

@@ -81,27 +81,40 @@
     const [lrc, ster] = await Promise.all([
       cachedLookup(
         db,
-        'lrcsearch:' + q.toLowerCase(),
+        'lrcsearch2:' + q.toLowerCase(),
         () => searchLrclib(q, cfg),
         (r) => r.status === 'found',
       ),
       app.settings.proxyUrl
         ? cachedLookup(
             db,
-            'sterr:' + q.toLowerCase(),
+            'sterr2:' + q.toLowerCase(),
             () => searchSongsterr(q, cfg),
             (r) => r.status === 'found',
           )
         : Promise.resolve({ status: 'not_found' } as Result<never[]>),
     ]);
     const out: Candidate[] = [];
-    for (const t of lrc.data ?? []) out.push({ title: t.title, artist: t.artist, album: t.album, duration: t.duration, lrc: t });
+    for (const t of lrc.data ?? []) {
+      // LRCLIB has many near-duplicate uploads: keep one row per title + artist, preferring synced lyrics.
+      const dup = out.find((c) => slugify(c.title) === slugify(t.title) && slugify(c.artist) === slugify(t.artist));
+      if (dup) {
+        if (!dup.lrc?.synced && t.synced) dup.lrc = t;
+        continue;
+      }
+      out.push({ title: t.title, artist: t.artist, album: t.album, duration: t.duration, lrc: t });
+    }
     for (const h of (ster.data as { title: string; artist: string; url: string }[] | undefined) ?? []) {
       const mate = out.find((c) => slugify(c.title) === slugify(h.title) && slugify(c.artist) === slugify(h.artist));
       if (mate) mate.songsterrUrl = h.url;
       else out.push({ title: h.title, artist: h.artist, songsterrUrl: h.url });
     }
-    candidates = out;
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const score = (c: Candidate) =>
+      words.filter((w) => `${c.title} ${c.artist}`.toLowerCase().includes(w)).length * 2 +
+      (c.songsterrUrl ? 3 : 0) +
+      (c.lrc?.synced ? 1 : 0);
+    candidates = out.sort((a, b) => score(b) - score(a)).slice(0, 6);
     searching = false;
     searched = true;
   }
@@ -130,7 +143,7 @@
     status = { ...status, bpm: 'loading', songsterr: 'loading', chords: 'loading' };
     const g: Gathered = await cachedLookup(
       getDb(),
-      `gather:${slugify(c.artist)}|${slugify(c.title)}`,
+      `gather2:${slugify(c.artist)}|${slugify(c.title)}`,
       () => gather({ title: c.title, artist: c.artist, lrc: c.lrc }, cfg, (id, r) => (status = { ...status, [id]: r.status })),
       (v) => [v.bpm, v.songsterr, v.chords].some((r) => r?.status === 'found'),
     );
