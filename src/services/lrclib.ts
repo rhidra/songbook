@@ -14,15 +14,17 @@ export interface LrcTrack {
 
 const BASE = 'https://lrclib.net';
 
-/** LRCLIB titles are sometimes "Artist-Title" or "Artist - Title". */
+/** LRCLIB titles are often "Artist-Title", "Artist - Title" or "Title (Official Video)". */
 export function cleanTitle(title: string, artist: string): string {
-  const t = title.trim();
+  let t = title.replace(/\s+/g, ' ').trim();
   const a = artist.trim();
-  if (a && t.toLowerCase().startsWith(a.toLowerCase())) {
-    const rest = t.slice(a.length).replace(/^\s*[-–—:]\s*/, '');
-    if (rest && rest !== t.slice(a.length)) return rest;
+  if (a && t.toLowerCase().startsWith(a.toLowerCase()) && /^[\s\-–—:]/.test(t.slice(a.length))) {
+    const rest = t.slice(a.length).replace(/^[\s\-–—:]+/, '');
+    if (rest) t = rest;
   }
-  return t;
+  const noise = /\s*[(\[](official[^)\]]*|lyrics?[^)\]]*|audio|remaster(ed)?[^)\]]*|visuali[sz]er[^)\]]*|hd|hq)[)\]]\s*$/i;
+  const clean = t.replace(noise, '').trim();
+  return clean || t;
 }
 
 function norm(r: any): LrcTrack {
