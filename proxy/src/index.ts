@@ -94,7 +94,7 @@ export default {
       }
 
       if (p === '/gsb/song') {
-        if (!env.GETSONGBPM_KEY) return json(null, headers, 404);
+        if (!env.GETSONGBPM_KEY) return json({ error: 'GETSONGBPM_KEY is not set on the Worker' }, headers, 501);
         const title = url.searchParams.get('title') ?? '';
         const artist = url.searchParams.get('artist') ?? '';
         const search = await (

@@ -28,7 +28,7 @@
   let searching = $state(false);
   let candidates = $state<Candidate[]>([]);
   let searched = $state(false);
-  let status = $state<Partial<Record<SourceId, Result<unknown>['status'] | 'loading'>>>({});
+  let status = $state<Partial<Record<SourceId, Result<unknown>['status'] | 'loading' | 'skipped'>>>({});
 
   // draft
   let title = $state('');
@@ -115,8 +115,9 @@
     synced = c.lrc?.synced ?? '';
     step = 'draft';
     status = { lyrics: c.lrc?.plain ? 'found' : 'not_found' };
+    why = {};
     if (!app.settings.proxyUrl) {
-      status = { ...status, bpm: 'not_found', songsterr: c.songsterrUrl ? 'found' : 'not_found', chords: 'not_found' };
+      status = { ...status, bpm: 'skipped', songsterr: c.songsterrUrl ? 'found' : 'skipped', chords: 'skipped' };
       return;
     }
     status = { ...status, bpm: 'loading', songsterr: 'loading', chords: 'loading' };
@@ -127,6 +128,7 @@
       (v) => [v.bpm, v.songsterr, v.chords].some((r) => r?.status === 'found'),
     );
     status = { lyrics: g.lyrics?.status, bpm: g.bpm?.status, songsterr: g.songsterr?.status, chords: g.chords?.status };
+    why = { bpm: g.bpm?.error, songsterr: g.songsterr?.error, chords: g.chords?.error };
     if (g.bpm?.data) {
       if (g.bpm.data.tempo && tempo === '') tempo = g.bpm.data.tempo;
       if (g.bpm.data.key && !key) key = g.bpm.data.key;
@@ -230,8 +232,9 @@
   const fmtDur = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
   const sIcon = (s?: string) => (s === 'found' ? '✓' : s === 'loading' ? '…' : s === 'error' ? '!' : '–');
   const sCls = (s?: string) => (s === 'found' ? 'ok' : s === 'error' ? 'err' : s === 'loading' ? '' : 'warn');
+  let why = $state<Partial<Record<SourceId, string>>>({});
   const sLabel = (s?: string) =>
-    (({ found: 'found', not_found: 'not found', error: 'failed', loading: 'looking…' }) as Record<string, string>)[s ?? ''] ?? '';
+    (({ found: 'found', not_found: 'not found', error: 'failed', loading: 'looking…', skipped: 'needs proxy (Settings)' }) as Record<string, string>)[s ?? ''] ?? '';
 </script>
 
 <div class="screen">
@@ -288,6 +291,9 @@
               {sIcon(status[id as SourceId])}
               {name}: {sLabel(status[id as SourceId])}
             </span>{/if}
+        {/each}
+        {#each Object.entries(why) as [id, msg]}
+          {#if msg}<div class="muted sm" style="width:100%">{id}: {msg}</div>{/if}
         {/each}
         {#if status.bpm === 'found'}<a class="credit" href={GETSONGBPM_CREDIT.url} target="_blank" rel="noopener">
             {GETSONGBPM_CREDIT.text}
