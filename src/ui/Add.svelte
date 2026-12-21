@@ -107,6 +107,13 @@
   }
 
   async function pick(c: Candidate) {
+    if (!c.lrc) {
+      // Songsterr-only row: look for lyrics on LRCLIB by title + artist.
+      const r = await searchLrclib(`${c.artist} ${c.title}`, cfg);
+      const key = (x: string) => slugify(x);
+      const hit = (r.data ?? []).find((t) => key(t.title) === key(c.title) && key(t.artist) === key(c.artist) && t.plain);
+      if (hit) c = { ...c, lrc: hit };
+    }
     title = c.title;
     artist = c.artist;
     lrclibId = c.lrc?.id;
@@ -127,7 +134,7 @@
       () => gather({ title: c.title, artist: c.artist, lrc: c.lrc }, cfg, (id, r) => (status = { ...status, [id]: r.status })),
       (v) => [v.bpm, v.songsterr, v.chords].some((r) => r?.status === 'found'),
     );
-    status = { lyrics: g.lyrics?.status, bpm: g.bpm?.status, songsterr: g.songsterr?.status, chords: g.chords?.status };
+    status = { lyrics: c.lrc?.plain ? 'found' : 'not_found', bpm: g.bpm?.status, songsterr: g.songsterr?.status, chords: g.chords?.status };
     why = { bpm: g.bpm?.error, songsterr: g.songsterr?.error, chords: g.chords?.error };
     if (g.bpm?.data) {
       if (g.bpm.data.tempo && tempo === '') tempo = g.bpm.data.tempo;
@@ -234,7 +241,12 @@
   const sCls = (s?: string) => (s === 'found' ? 'ok' : s === 'error' ? 'err' : s === 'loading' ? '' : 'warn');
   let why = $state<Partial<Record<SourceId, string>>>({});
   const sLabel = (s?: string) =>
-    (({ found: 'found', not_found: 'not found', error: 'failed', loading: 'looking…', skipped: 'needs proxy (Settings)' }) as Record<string, string>)[s ?? ''] ?? '';
+    (
+      ({ found: 'found', not_found: 'not found', error: 'failed', loading: 'looking…', skipped: 'needs proxy (Settings)' }) as Record<
+        string,
+        string
+      >
+    )[s ?? ''] ?? '';
 </script>
 
 <div class="screen">
